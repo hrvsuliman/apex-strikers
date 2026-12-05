@@ -509,7 +509,7 @@
   });
 
   /* ════════ Links ════════ */
-  const LINK_ICONS = [["discord", "Discord"], ["book", "Wiki"], ["roblox", "Roblox (shows as the Play button)"], ["youtube", "YouTube"], ["tiktok", "TikTok"], ["x", "X"], ["twitch", "Twitch"], ["instagram", "Instagram"], ["link", "Other"]];
+  const LINK_ICONS = [["discord", "Discord"], ["book", "Wiki"], ["roblox", "Roblox game (shows as the Play button)"], ["community", "Roblox group"], ["youtube", "YouTube"], ["tiktok", "TikTok"], ["x", "X"], ["twitch", "Twitch"], ["instagram", "Instagram"], ["link", "Other"]];
   const linksView = () => {
     main.innerHTML = `<div class="wrap" style="max-width:900px">
       <div class="panel">
@@ -600,6 +600,7 @@
   ];
   const homeView = () => {
     const h = data.home;
+    const o = (data.owner ||= { name: "", roblox: "", discord: "" });
     const artField = (a) => `<div class="field"><span class="f-label">${esc(a.label)}</span><p class="f-hint">${esc(a.hint)}</p>
       <div class="img-field"><div class="pic"${a.pic === "contain" ? ' style="background:var(--bg)"' : ""}>${h[a.key] ? `<img src="${esc(media(h[a.key]))}" alt=""${a.pic === "contain" ? ' style="object-fit:contain"' : ""} />` : icon("image")}</div>
       <div class="btns" style="flex-direction:column;align-items:flex-start"><span class="btns"><button type="button" class="btn btn-sm btn-line" data-art="${a.key}">${icon("image")}${h[a.key] ? "Change image" : "Add image"}</button>${h[a.key] ? `<button type="button" class="btn btn-sm btn-line" data-noart="${a.key}">Remove</button>` : ""}</span>
@@ -614,6 +615,12 @@
         ${artField(HOME_ART[1])}
         <div class="field"><label class="f-label" for="h-cap">Caption above the art <span class="opt-tag">Optional</span></label><input class="inp" id="h-cap" maxlength="40" value="${esc(h.heroCaption || "")}" placeholder="In development" /></div>
         ${artField(HOME_ART[2])}
+        <div class="field"><span class="f-label">Owner</span><p class="f-hint">Shown in the footer of every page. The Discord name copies when clicked.</p>
+          <div class="row3">
+            <input class="inp" id="o-name" maxlength="32" value="${esc(o.name)}" placeholder="Name" aria-label="Owner name" />
+            <input class="inp" id="o-roblox" maxlength="200" inputmode="url" value="${esc(o.roblox)}" placeholder="Roblox profile link" aria-label="Owner Roblox profile" />
+            <input class="inp" id="o-discord" maxlength="32" value="${esc(o.discord)}" placeholder="Discord username" aria-label="Owner Discord username" autocapitalize="none" spellcheck="false" />
+          </div></div>
       </div></div></div>`;
     const upd = (k, v) => ((h[k] = v), changed());
     $("#h-tag").oninput = (e) => upd("tagline", e.target.value.trim());
@@ -621,6 +628,10 @@
     $("#h-cap").oninput = (e) => upd("heroCaption", e.target.value.trim());
     $("#h-wide").onchange = (e) => upd("heroWide", e.target.checked);
     $("#h-sneaks").onchange = (e) => upd("showSneaks", e.target.checked);
+    const oupd = (k, v) => ((o[k] = v), changed());
+    $("#o-name").oninput = (e) => oupd("name", e.target.value.trim());
+    $("#o-roblox").oninput = (e) => oupd("roblox", e.target.value.trim());
+    $("#o-discord").oninput = (e) => oupd("discord", e.target.value.trim().replace(/^@+/, "").toLowerCase());
     main.querySelectorAll("[data-art]").forEach(
       (b) =>
         (b.onclick = async () => {

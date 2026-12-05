@@ -8,5 +8,5 @@ window.APEX_CONFIG = {
   api: "https://script.google.com/macros/s/AKfycbz_wtnr8nmCj2kFRM4H0XnGX8TlaqgqiROQimn2sJrgAnXQcXlZA5PK5LXyNKa5wUdiqw/exec",
 
   // Used until data/site.json has a Discord link
-  discord: "https://discord.gg/3KuKZCT6Xp",
+  discord: "https://discord.gg/apexstrikers",
 };

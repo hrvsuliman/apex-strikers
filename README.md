@@ -1,6 +1,6 @@
 # Apex Strikers
 
-Website for Apex Strikers, a football game on Roblox: sneaks, links, and applications for testers, content creators and developers.
+Website for Apex Strikers, a Blue Lock game on Roblox: sneaks, links, and applications for testers, content creators and developers.
 
 **Live:** https://hrvsuliman.github.io/apex-strikers/
 **Admin:** https://hrvsuliman.github.io/apex-strikers/admin.html

@@ -53,6 +53,7 @@
     instagram: '<path d="M3 3h18v18H3zm2 2v14h14V5zm7 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM16 6.5h2v2h-2z" fill-rule="evenodd"/>',
     kick: '<path d="M3 3h6v6h2V7h2V5h2V3h6v6h-2v2h-2v2h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/>',
   };
+  FILL.community = FILL.roblox;
   const icon = (name, cls = "") => {
     if (FILL[name]) return `<svg class="i i-fill ${cls}" viewBox="0 0 24 24" aria-hidden="true">${FILL[name]}</svg>`;
     return `<svg class="i i-line ${cls}" viewBox="0 0 24 24" aria-hidden="true">${LINE[name] || LINE.link}</svg>`;
@@ -303,6 +304,21 @@
       const ls = linksOf(d);
       foot.hidden = !ls.length;
       foot.insertAdjacentHTML("beforeend", ls.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${icon(l.icon || "link")}${esc(l.label)}</a>`).join(""));
+    }
+    // Owner: Roblox profile + Discord name (Discord has no profile links by name, so it copies)
+    const own = $("#footOwner");
+    const o = d.owner || {};
+    if (own && (o.roblox || o.discord)) {
+      own.hidden = false;
+      own.insertAdjacentHTML(
+        "beforeend",
+        (o.roblox && isUrl(o.roblox) ? `<a href="${esc(o.roblox)}" target="_blank" rel="noopener">${icon("roblox")}${esc(o.name || "Owner")} on Roblox</a>` : "") +
+          (o.discord ? `<button type="button" class="foot-copy" data-copy="${esc(o.discord)}" title="Copy Discord username">${icon("discord")}@${esc(o.discord)}<span class="kicker">Copy</span></button>` : "")
+      );
+      own.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-copy]");
+        if (b) copy(b.dataset.copy, "Discord name copied");
+      });
     }
   });
 

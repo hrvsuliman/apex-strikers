@@ -13,9 +13,18 @@
     {
       "id": "discord",
       "label": "Discord",
-      "url": "https://discord.gg/3KuKZCT6Xp",
-      "text": "Talk to the team, see sneaks first and get pinged when tests open.",
+      "url": "https://discord.gg/apexstrikers",
+      "text": "Talk to the team and get pinged when tests open.",
       "icon": "discord",
+      "image": "media/links/discord.webp",
+      "hidden": false
+    },
+    {
+      "id": "group",
+      "label": "Roblox group",
+      "url": "https://www.roblox.com/communities/134649735/Suleys-Corporation",
+      "text": "Suley's Corporation, the group behind Apex.",
+      "icon": "community",
       "image": "",
       "hidden": false
     },
@@ -38,5 +47,10 @@
       "hidden": false
     }
   ],
-  "sneaks": []
+  "sneaks": [],
+  "owner": {
+    "name": "suley",
+    "roblox": "https://www.roblox.com/users/3195108824/profile",
+    "discord": "suleyman.cgn"
+  }
 }
