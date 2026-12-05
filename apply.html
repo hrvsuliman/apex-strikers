@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Apply · Apex Strikers</title>
+  <meta name="description" content="Apply to test Apex Strikers, make content about it, or help build it." />
+  <meta name="theme-color" content="#000000" />
+  <meta property="og:title" content="Apply · Apex Strikers" />
+  <meta property="og:description" content="Apply to test Apex Strikers, make content about it, or help build it." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
+  <link rel="stylesheet" href="css/site.css" />
+  <script src="js/config.js" defer></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/forms.js" defer></script>
+  <script src="js/apply.js" defer></script>
+</head>
+<body data-page="apply">
+  <a class="sr" href="#main">Skip to content</a>
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="brand" href="./" aria-label="Apex Strikers home" data-emblem><span>Apex Strikers</span></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="./" data-nav="home">Home</a>
+        <a href="sneaks.html" data-nav="sneaks">Sneaks</a>
+        <a href="./#links" data-nav="links">Links</a>
+        <a href="apply.html" data-nav="apply">Apply</a>
+      </nav>
+      <a class="btn btn-sm btn-line head-dc" data-link="discord" data-icon="discord" href="#" target="_blank" rel="noopener"><span>Discord</span></a>
+      <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav" data-icon="menu"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="kicker">Join the team</p>
+        <h1 class="display">Apply</h1>
+        <p class="lead">Pick what you want to do. A real person reads every answer, so take your time and be honest.</p>
+      </div>
+    </section>
+    <section class="block" style="border-top: 0; padding-top: clamp(28px, 4vw, 44px)">
+      <div class="wrap" id="stage"></div>
+    </section>
+    <section class="block" id="check">
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num">04</span>
+          <h2 class="display sec-title">Check your application</h2>
+        </div>
+        <div class="check-panel">
+          <p class="muted">Use the Discord username you applied with and the code you got after sending it.</p>
+          <form class="check-form" id="checkForm" novalidate>
+            <div class="prefix"><span>@</span><input class="inp" name="discord" placeholder="discord username" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="33" aria-label="Discord username" /></div>
+            <input class="inp mono" name="code" placeholder="APX-XXXXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" aria-label="Application code" />
+            <button class="btn btn-solid" type="submit">Check</button>
+          </form>
+          <div id="checkOut" aria-live="polite"></div>
+          <div id="mine"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-in">
+      <div class="foot-brand">
+        <a class="brand" href="./" data-emblem><span>Apex Strikers</span></a>
+        <p>A football game on Roblox, still in development. Sneaks land here first.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <p class="kicker">Site</p>
+        <a href="./">Home</a>
+        <a href="sneaks.html">Sneaks</a>
+        <a href="apply.html">Apply</a>
+      </nav>
+      <nav class="foot-nav" id="footLinks" aria-label="Elsewhere" hidden>
+        <p class="kicker">Elsewhere</p>
+      </nav>
+    </div>
+    <div class="wrap foot-base"><span>&copy; <span id="year">2026</span> Apex Strikers</span><span>Not affiliated with Roblox Corporation</span></div>
+  </footer>
+</body>
+</html>

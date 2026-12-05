@@ -1,0 +1,39 @@
+{
+  "home": {
+    "tagline": "Fast football on Roblox, built around styles and big moments.",
+    "intro": "",
+    "heroImage": "",
+    "heroCaption": "In development",
+    "heroWide": false
+  },
+  "links": [
+    {
+      "id": "discord",
+      "label": "Discord",
+      "url": "https://discord.gg/3KuKZCT6Xp",
+      "text": "Talk to the team, see sneaks first and get pinged when tests open.",
+      "icon": "discord",
+      "image": "",
+      "hidden": false
+    },
+    {
+      "id": "wiki",
+      "label": "Wiki",
+      "url": "",
+      "text": "Every style, move and mode, explained.",
+      "icon": "book",
+      "image": "",
+      "hidden": false
+    },
+    {
+      "id": "play",
+      "label": "Play",
+      "url": "",
+      "text": "Jump into a match on Roblox.",
+      "icon": "roblox",
+      "image": "",
+      "hidden": false
+    }
+  ],
+  "sneaks": []
+}

@@ -1,0 +1,231 @@
+/* Shared by every page: helpers, icons, site data, header and footer. */
+(() => {
+  "use strict";
+  const CFG = window.APEX_CONFIG;
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  /* ── Icons: line icons are 24px, square caps, miter joins. Brand marks are filled. ── */
+  const LINE = {
+    arrow: '<path d="M4 12h15M13 6l6 6-6 6"/>',
+    out: '<path d="M7 17 17 7M8 7h9v9"/>',
+    left: '<path d="m15 5-7 7 7 7"/>',
+    right: '<path d="m9 5 7 7-7 7"/>',
+    close: '<path d="m5 5 14 14M19 5 5 19"/>',
+    menu: '<path d="M3 7h18M3 12h18M3 17h18"/>',
+    check: '<path d="m4 12 5 5L20 6"/>',
+    plus: '<path d="M12 4v16M4 12h16"/>',
+    minus: '<path d="M4 12h16"/>',
+    copy: '<path d="M8 8h12v12H8z"/><path d="M16 8V4H4v12h4"/>',
+    image: '<path d="M3 4h18v16H3z"/><path d="m3 16 5-5 4 4 3-3 6 6"/><path d="M15 8h.01"/>',
+    play: '<path d="M7 4v16l13-8z"/>',
+    book: '<path d="M3 5h7l2 2 2-2h7v14h-7l-2 2-2-2H3z"/><path d="M12 7v14"/>',
+    link: '<path d="M10 14 14 10"/><path d="M9 7 11 5a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-2 2"/><path d="m15 17-2 2a4 4 0 0 1-6 0l-2-2a4 4 0 0 1 0-6l2-2"/>',
+    info: '<path d="M3 3h18v18H3z"/><path d="M12 11v6M12 7h.01"/>',
+    lock: '<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>',
+    search: '<path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z"/><path d="m20 20-4.8-4.8"/>',
+    pin: '<path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8"/>',
+    film: '<path d="M3 4h18v16H3zM7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+    stack: '<path d="M7 3h14v14"/><path d="M3 7h14v14H3z"/>',
+    send: '<path d="M21 3 10 14"/><path d="M21 3 14 21l-4-7-7-4z"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
+    upload: '<path d="M12 16V4M6 10l6-6 6 6M4 20h16"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    up: '<path d="m5 15 7-7 7 7"/>',
+    down: '<path d="m5 9 7 7 7-7"/>',
+    refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',
+    logout: '<path d="M10 4H4v16h6M16 8l4 4-4 4M20 12H9"/>',
+    user: '<path d="M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0"/>',
+    flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+    save: '<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>',
+    grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
+    star: '<path d="m12 3 2.8 5.9 6.2.8-4.6 4.3 1.2 6.2L12 17.2 6.4 20.2l1.2-6.2L3 9.7l6.2-.8z"/>',
+  };
+  const FILL = {
+    discord: '<path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.86-.6 1.25a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .09-.03c.46-.63.87-1.3 1.22-2a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.12l.37-.3a.07.07 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08.01l.37.3a.08.08 0 0 1 0 .12c-.6.35-1.22.65-1.88.9a.08.08 0 0 0-.04.1c.36.7.77 1.37 1.23 2a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42s.95-2.42 2.15-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/>',
+    roblox: '<path d="M5.2 2 2 18.8 18.8 22 22 5.2zm8.4 12.7-4.3-.9.9-4.3 4.3.9z"/>',
+    youtube: '<path d="M1.5 5h21v14h-21zm8 3.5v7l6-3.5z" fill-rule="evenodd"/>',
+    tiktok: '<path d="M14 2h3.2c.3 2.4 1.8 3.9 4.3 4.1v3.3a7.6 7.6 0 0 1-4.3-1.4v6.9a6.2 6.2 0 1 1-6.2-6.2c.3 0 .6 0 .9.1v3.4a2.9 2.9 0 1 0 2.1 2.8z"/>',
+    x: '<path d="M17.8 3h3.3l-7.2 8.2L22.4 21h-6.6l-5.2-6.8L4.6 21H1.3l7.7-8.8L.9 3h6.8l4.7 6.2zm-1.2 16h1.8L7.1 4.9H5.1z"/>',
+    twitch: '<path d="M4 2 2 6v14h5v3h3l3-3h4l5-5V2zm16 12-3 3h-5l-3 3v-3H5V4h15zM15 7h2v6h-2zm-5 0h2v6h-2z"/>',
+    instagram: '<path d="M3 3h18v18H3zm2 2v14h14V5zm7 3.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zm0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM16 6.5h2v2h-2z" fill-rule="evenodd"/>',
+    kick: '<path d="M3 3h6v6h2V7h2V5h2V3h6v6h-2v2h-2v2h2v2h2v6h-6v-2h-2v-2h-2v-2H9v6H3z"/>',
+  };
+  const icon = (name, cls = "") => {
+    if (FILL[name]) return `<svg class="i i-fill ${cls}" viewBox="0 0 24 24" aria-hidden="true">${FILL[name]}</svg>`;
+    return `<svg class="i i-line ${cls}" viewBox="0 0 24 24" aria-hidden="true">${LINE[name] || LINE.link}</svg>`;
+  };
+  const EMBLEM =
+    '<svg class="emblem" viewBox="0 0 100 100" aria-hidden="true"><path d="M52.59 8.88L91.16 36.9L76.89 41.54L52.59 23.88ZM92.76 41.83L78.03 87.17L69.21 75.04L78.49 46.46ZM73.84 90.21L26.16 90.21L34.98 78.08L65.02 78.08ZM21.97 87.17L7.24 41.83L21.51 46.46L30.79 75.04ZM8.84 36.9L47.41 8.88L47.41 23.88L23.11 41.54Z"/><path d="M50 34L68.07 47.13L61.17 68.37L38.83 68.37L31.93 47.13Z"/></svg>';
+
+  /* ── Small helpers ── */
+  const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  const fmtDate = (iso) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
+    return m ? `${m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}` : "";
+  };
+  const host = (url) => {
+    try {
+      const u = new URL(url);
+      return (u.hostname.replace(/^www\./, "") + u.pathname).replace(/\/$/, "");
+    } catch (e) {
+      return "";
+    }
+  };
+  const pad3 = (n) => String(n).padStart(3, "0");
+  const isUrl = (v) => /^https?:\/\//i.test(String(v || ""));
+  // Media paths in site.json are relative to the site root; the admin panel swaps in local previews before publishing.
+  let resolver = (p) => p;
+  const media = (p) => (p ? resolver(p) : "");
+  const setResolver = (fn) => (resolver = fn);
+
+  let toastT;
+  const toast = (msg) => {
+    let t = $("#toast");
+    if (!t) {
+      t = document.createElement("div");
+      t.id = "toast";
+      t.className = "toast";
+      t.setAttribute("role", "status");
+      document.body.append(t);
+    }
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastT);
+    toastT = setTimeout(() => t.classList.remove("show"), 3000);
+  };
+  const copy = async (text, msg = "Copied") => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      const ta = Object.assign(document.createElement("textarea"), { value: text });
+      document.body.append(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    toast(msg);
+  };
+  // Images fade in once they've loaded instead of popping in line by line
+  const fadeImages = (root = document) =>
+    $$("img.fade:not(.in)", root).forEach((img) => {
+      const on = () => img.classList.add("in");
+      if (img.complete && img.naturalWidth) on();
+      else img.addEventListener("load", on, { once: true }), img.addEventListener("error", on, { once: true });
+    });
+
+  /* ── Data ── */
+  const EMPTY = { home: { tagline: "", intro: "", heroImage: "" }, links: [], sneaks: [] };
+  const normalize = (d) => {
+    d = d && typeof d === "object" ? d : {};
+    d.home = Object.assign({ tagline: "", intro: "", heroImage: "" }, d.home || {});
+    d.links = Array.isArray(d.links) ? d.links : [];
+    d.sneaks = Array.isArray(d.sneaks) ? d.sneaks : [];
+    d.sneaks.forEach((s) => (s.media = Array.isArray(s.media) ? s.media : []));
+    return d;
+  };
+  let dataP = null;
+  const load = () =>
+    (dataP ||= fetch(`data/site.json?t=${Math.floor(Date.now() / 60000)}`, { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : EMPTY))
+      .catch(() => EMPTY)
+      .then(normalize));
+
+  // Newest first, pinned on top. Numbers count up from the oldest sneak (#001).
+  const byDate = (a, b) => String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id));
+  const sneaksOf = (d) => {
+    const live = d.sneaks.filter((s) => !s.hidden);
+    const nums = new Map([...live].sort(byDate).map((s, i) => [s.id, i + 1]));
+    const list = [...live].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || byDate(b, a));
+    return { list, num: (s) => nums.get(s.id) || 0 };
+  };
+  const linksOf = (d) => d.links.filter((l) => !l.hidden && isUrl(l.url));
+  const linkBy = (d, kind) => linksOf(d).find((l) => l.icon === kind);
+
+  /* ── Applications backend ── */
+  let infoP = null;
+  const info = () =>
+    (infoP ||= !CFG.api
+      ? Promise.resolve(null)
+      : fetch(`${CFG.api}?action=info`)
+          .then((r) => r.json())
+          .then((d) => (d && d.ok && d.v >= 2 ? d : null))
+          .catch(() => null));
+  // text/plain so the browser skips the CORS preflight (Apps Script can't answer those)
+  const post = (body) => fetch(CFG.api, { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
+
+  /* ── Cards ── */
+  const thumbOf = (s) => {
+    const m = s.media[0];
+    return m ? media(m.thumb || m.poster || m.src) : "";
+  };
+  const sneakCard = (s, n, tag = "a") => {
+    const t = thumbOf(s);
+    const vids = s.media.some((m) => m.type === "video");
+    const attrs = tag === "a" ? `href="sneaks.html?s=${encodeURIComponent(s.id)}"` : `type="button"`;
+    return `<${tag} class="card sneak-card" data-id="${esc(s.id)}" ${attrs}>
+      <div class="card-media">
+        ${t ? `<img class="fade" src="${esc(t)}" alt="" loading="lazy" decoding="async" />` : `<div class="ph">${icon("image")}</div>`}
+        ${s.pinned ? `<span class="badge inv">${icon("pin")}Pinned</span>` : ""}
+        ${vids ? `<span class="badge r">${icon("play")}Video</span>` : s.media.length > 1 ? `<span class="badge r">${icon("stack")}${s.media.length}</span>` : ""}
+      </div>
+      <div class="card-body">
+        <div class="card-meta kicker"><span>#${pad3(n)}</span><span>${esc(fmtDate(s.date))}</span>${s.tag ? `<span>${esc(s.tag)}</span>` : ""}</div>
+        <h3 class="card-title">${esc(s.title || "Untitled")}</h3>
+        ${s.text ? `<p class="card-text">${esc(s.text)}</p>` : ""}
+      </div>
+    </${tag}>`;
+  };
+  const skelCards = (n) =>
+    Array.from({ length: n }, () => `<div class="card skel" aria-hidden="true"><div class="card-media"></div><div class="card-body"><div class="bar w30"></div><div class="bar w60"></div></div></div>`).join("");
+  const linkCard = (l) => {
+    const img = media(l.image);
+    return `<a class="card link-card" href="${esc(l.url)}" target="_blank" rel="noopener">
+      <div class="card-media">${img ? `<img class="fade" src="${esc(img)}" alt="" loading="lazy" decoding="async" />` : `<div class="ph">${icon(l.icon || "link")}</div>`}</div>
+      <div class="card-body">
+        <div>
+          <h3 class="display">${esc(l.label)}</h3>
+          ${l.text ? `<p>${esc(l.text)}</p>` : ""}
+          <span class="host kicker">${esc(host(l.url))}</span>
+        </div>
+        <span class="go">${icon("out")}</span>
+      </div>
+    </a>`;
+  };
+
+  /* ── Header + footer ── */
+  const page = document.body.dataset.page;
+  $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
+  const menuBtn = $(".menu-btn");
+  const nav = $("#nav");
+  if (menuBtn && nav) {
+    const set = (open) => {
+      nav.classList.toggle("open", open);
+      menuBtn.setAttribute("aria-expanded", String(open));
+      menuBtn.innerHTML = icon(open ? "close" : "menu");
+    };
+    menuBtn.addEventListener("click", () => set(!nav.classList.contains("open")));
+    nav.addEventListener("click", (e) => e.target.closest("a") && set(false));
+    addEventListener("keydown", (e) => e.key === "Escape" && set(false));
+  }
+  $$("[data-icon]").forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
+  $$("[data-emblem]").forEach((el) => el.insertAdjacentHTML("afterbegin", EMBLEM));
+  $$("[data-link=discord]").forEach((a) => (a.href = CFG.discord));
+  const year = $("#year");
+  if (year) year.textContent = new Date().getFullYear();
+
+  load().then((d) => {
+    const dc = linkBy(d, "discord");
+    if (dc) $$("[data-link=discord]").forEach((a) => (a.href = dc.url));
+    const foot = $("#footLinks");
+    if (foot) {
+      const ls = linksOf(d);
+      foot.hidden = !ls.length;
+      foot.insertAdjacentHTML("beforeend", ls.map((l) => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${icon(l.icon || "link")}${esc(l.label)}</a>`).join(""));
+    }
+  });
+
+  window.Apex = { CFG, $, $$, esc, icon, EMBLEM, fmtDate, host, pad3, isUrl, media, setResolver, toast, copy, fadeImages, load, normalize, sneaksOf, linksOf, linkBy, info, post, sneakCard, skelCards, linkCard };
+})();

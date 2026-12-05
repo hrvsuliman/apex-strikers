@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Admin · Apex Strikers</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
+  <link rel="stylesheet" href="css/site.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+  <script src="js/config.js" defer></script>
+  <script src="js/core.js" defer></script>
+  <script src="js/forms.js" defer></script>
+  <script src="js/admin.js" defer></script>
+</head>
+<body data-page="admin">
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="brand" href="./" aria-label="Apex Strikers home" data-emblem><span>Apex Strikers</span></a>
+      <span class="kicker" style="margin-right:auto">Admin</span>
+      <a class="btn-text" href="./" target="_blank" rel="noopener"><span data-icon="out"></span>Open site</a>
+    </div>
+  </header>
+  <div class="adm-bar" id="admBar" hidden>
+    <div class="wrap">
+      <nav class="tabs" id="tabs" aria-label="Admin sections"></nav>
+      <div class="pub">
+        <span id="pub" style="display:contents">
+          <span class="kicker dirty" id="dirty"></span>
+          <button type="button" class="btn btn-sm btn-line" id="discardBtn">Discard</button>
+          <button type="button" class="btn btn-sm btn-solid" id="publishBtn" title="Publish (Ctrl+S)"><span data-icon="upload"></span>Publish</button>
+        </span>
+        <button type="button" class="ibtn" id="outBtn" title="Sign out" data-icon="logout"></button>
+      </div>
+    </div>
+  </div>
+  <main id="main" class="adm"></main>
+</body>
+</html>
