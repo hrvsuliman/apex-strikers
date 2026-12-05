@@ -2,17 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <script>document.documentElement.classList.add("js")</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Apex Strikers</title>
-  <meta name="description" content="Apex Strikers is a football game on Roblox. See the latest sneaks, join the Discord, or apply to test, make content or build the game with us." />
+  <meta name="description" content="Apex Strikers is a football game on Roblox. Join the Discord, or apply to test, make content or build the game with us." />
   <meta name="theme-color" content="#000000" />
   <meta property="og:title" content="Apex Strikers" />
-  <meta property="og:description" content="Sneaks, links and applications for Apex Strikers, a football game on Roblox." />
+  <meta property="og:description" content="Links and applications for Apex Strikers, a football game on Roblox." />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://hrvsuliman.github.io/apex-strikers/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preload" as="image" href="media/home/logo.webp" fetchpriority="high" />
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
@@ -25,10 +27,10 @@
   <a class="sr" href="#main">Skip to content</a>
   <header class="site-head">
     <div class="wrap head-in">
-      <a class="brand" href="./" aria-label="Apex Strikers home" data-emblem><span>Apex Strikers</span></a>
+      <a class="brand" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="74" height="40" decoding="async" /></a>
       <nav class="nav" id="nav" aria-label="Main">
         <a href="./" data-nav="home">Home</a>
-        <a href="sneaks.html" data-nav="sneaks">Sneaks</a>
+        <a href="sneaks.html" data-nav="sneaks" data-sneaks>Sneaks</a>
         <a href="./#links" data-nav="links">Links</a>
         <a href="apply.html" data-nav="apply">Apply</a>
       </nav>
@@ -41,70 +43,72 @@
     <section class="hero">
       <div class="wrap hero-in">
         <div class="hero-copy">
-          <p class="kicker">A football game on Roblox</p>
+          <p class="kicker ld" style="--d:1">A football game on Roblox</p>
           <div class="hero-main">
-            <h1 class="hero-logo"><img id="heroLogo" src="media/home/logo.webp" alt="Apex Strikers" width="1200" height="766" fetchpriority="high" decoding="async" /></h1>
-            <p class="hero-text" id="tagline"></p>
-            <p class="hero-text" id="intro"></p>
-            <div class="hero-cta">
+            <h1 class="hero-logo ld-logo" style="--d:2"><img id="heroLogo" src="media/home/logo.webp" alt="Apex Strikers" width="1200" height="766" fetchpriority="high" decoding="async" /></h1>
+            <p class="hero-text ld" style="--d:4" id="tagline"></p>
+            <p class="hero-text ld" style="--d:5" id="intro"></p>
+            <div class="hero-cta ld" style="--d:5">
               <a class="btn btn-solid" id="playBtn" href="#" target="_blank" rel="noopener" hidden></a>
               <a class="btn btn-line" data-link="discord" data-icon="discord" href="#" target="_blank" rel="noopener">Join the Discord</a>
-              <a class="btn btn-line" href="sneaks.html" id="heroSneaks">See the sneaks</a>
+              <a class="btn btn-line" href="sneaks.html" id="heroSneaks" data-sneaks>See the sneaks</a>
             </div>
           </div>
         </div>
         <figure class="hero-art" id="heroArt">
-          <div class="frame has-img"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><img id="heroImg" src="media/home/faces.webp" alt="Apex Strikers art" width="960" height="1096" fetchpriority="high" decoding="async" /></div>
-          <figcaption class="kicker"><span>Apex Strikers</span><span id="heroCap">In development</span></figcaption>
+          <div class="frame has-img ld-wipe" style="--d:2"><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><img id="heroImg" src="media/home/faces.webp" alt="Apex Strikers art" width="960" height="1096" fetchpriority="high" decoding="async" /></div>
+          <figcaption class="kicker ld" style="--d:1"><span>Apex Strikers</span><span id="heroCap">In development</span></figcaption>
         </figure>
       </div>
       <div class="wrap">
-        <div class="hero-foot">
-          <div class="stat"><span class="kicker">Sneaks</span><b id="statCount">&mdash;</b></div>
-          <div class="stat"><span class="kicker">Last sneak</span><b id="statLast">&mdash;</b></div>
-          <div class="stat"><span class="kicker">Applications</span><b id="statApply">&mdash;</b></div>
+        <div class="hero-foot" data-sneaks>
+          <div class="stat ld" style="--d:6"><span class="kicker">Sneaks</span><b id="statCount">&mdash;</b></div>
+          <div class="stat ld" style="--d:7"><span class="kicker">Last sneak</span><b id="statLast">&mdash;</b></div>
+          <div class="stat ld" style="--d:8"><span class="kicker">Applications</span><b id="statApply">&mdash;</b></div>
         </div>
       </div>
     </section>
+
+    <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>Apex Strikers</span><i></i><span class="o">Apex Strikers</span><i></i><span>Apex Strikers</span><i></i><span class="o">Apex Strikers</span><i></i><span>Apex Strikers</span><i></i><span class="o">Apex Strikers</span><i></i><span>Apex Strikers</span><i></i><span class="o">Apex Strikers</span><i></i></div></div>
 
     <section class="keyart" id="keyArt">
       <div class="wrap">
-        <figure class="ka-frame">
+        <figure class="ka-frame rv-wipe">
           <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-          <img id="keyArtImg" src="media/home/key-art.webp" alt="Apex Strikers key art" width="2000" height="1333" loading="lazy" decoding="async" />
+          <div class="ka-in"><img id="keyArtImg" src="media/home/key-art.webp" alt="Apex Strikers key art" width="2000" height="1333" decoding="async" /></div>
         </figure>
       </div>
     </section>
 
-    <section class="block" id="sneaks">
+    <section class="block" id="sneaks" data-sneaks>
       <div class="wrap">
         <div class="sec-head">
-          <span class="sec-num">01</span>
-          <h2 class="display sec-title">Sneaks</h2>
-          <a class="btn-text sec-aside" href="sneaks.html">All sneaks <span data-icon="arrow"></span></a>
+          <span class="sec-num rv"></span>
+          <h2 class="display sec-title rv-title">Sneaks</h2>
+          <a class="btn-text sec-aside rv" href="sneaks.html">All sneaks <span data-icon="arrow"></span></a>
         </div>
-        <div class="grid grid-3" id="latest"></div>
+        <div class="grid grid-3" id="latest" data-stagger="3"></div>
       </div>
     </section>
 
     <section class="block" id="links">
       <div class="wrap">
         <div class="sec-head">
-          <span class="sec-num">02</span>
-          <h2 class="display sec-title">Links</h2>
+          <span class="sec-num rv"></span>
+          <h2 class="display sec-title rv-title">Links</h2>
         </div>
-        <div class="grid links" id="linkGrid"></div>
+        <div class="grid links" id="linkGrid" data-stagger="3"></div>
       </div>
     </section>
 
     <section class="block" id="apply">
       <div class="wrap">
         <div class="sec-head">
-          <span class="sec-num">03</span>
-          <h2 class="display sec-title">Join the team</h2>
-          <a class="btn-text sec-aside" href="apply.html#check">Check an application <span data-icon="arrow"></span></a>
+          <span class="sec-num rv"></span>
+          <h2 class="display sec-title rv-title">Join the team</h2>
+          <a class="btn-text sec-aside rv" href="apply.html#check">Check an application <span data-icon="arrow"></span></a>
         </div>
-        <div class="rows" id="applyRows">
+        <div class="rows" id="applyRows" data-stagger="3">
           <a class="row" href="apply.html?role=tester" data-kind="tester">
             <span class="n">A/01</span>
             <div><h3 class="display">Tester</h3><p>Play builds before anyone else, break things on purpose and tell us exactly how you did it.</p></div>
@@ -131,13 +135,13 @@
   <footer class="site-foot">
     <div class="wrap foot-in">
       <div class="foot-brand">
-        <a class="brand" href="./" data-emblem><span>Apex Strikers</span></a>
-        <p>A football game on Roblox, still in development. Sneaks land here first.</p>
+        <a class="brand brand-lg" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="111" height="60" loading="lazy" decoding="async" /></a>
+        <p>A football game on Roblox, still in development.</p>
       </div>
       <nav class="foot-nav" aria-label="Site">
         <p class="kicker">Site</p>
         <a href="./">Home</a>
-        <a href="sneaks.html">Sneaks</a>
+        <a href="sneaks.html" data-sneaks>Sneaks</a>
         <a href="apply.html">Apply</a>
       </nav>
       <nav class="foot-nav" id="footLinks" aria-label="Elsewhere" hidden>

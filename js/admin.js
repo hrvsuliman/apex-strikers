@@ -607,6 +607,7 @@
     main.innerHTML = `<div class="wrap" style="max-width:900px"><div class="panel">
       <div class="panel-head"><span class="kicker">Home page</span><a class="btn btn-sm btn-line" href="./" target="_blank" rel="noopener">${icon("out")}View</a></div>
       <div class="panel-body">
+        <label class="check"><input type="checkbox" id="h-sneaks" ${h.showSneaks ? "checked" : ""} /><span><b>Show sneaks on the site.</b> When this is off, the Sneaks page, menu link and home section are hidden. You can still prepare sneaks in the Sneaks tab.</span></label>
         ${artField(HOME_ART[0])}
         <div class="field"><label class="f-label" for="h-tag">Main line</label><p class="f-hint">Sits right under the logo.</p><input class="inp" id="h-tag" maxlength="140" value="${esc(h.tagline)}" placeholder="Fast football on Roblox, built around styles and big moments." /></div>
         <div class="field"><label class="f-label" for="h-intro">Second line <span class="opt-tag">Optional</span></label><textarea class="inp" id="h-intro" maxlength="400" rows="3">${esc(h.intro)}</textarea></div>
@@ -619,6 +620,7 @@
     $("#h-intro").oninput = (e) => upd("intro", e.target.value.trim());
     $("#h-cap").oninput = (e) => upd("heroCaption", e.target.value.trim());
     $("#h-wide").onchange = (e) => upd("heroWide", e.target.checked);
+    $("#h-sneaks").onchange = (e) => upd("showSneaks", e.target.checked);
     main.querySelectorAll("[data-art]").forEach(
       (b) =>
         (b.onclick = async () => {

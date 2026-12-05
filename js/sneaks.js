@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { $, $$, esc, icon, fmtDate, pad3, media, load, sneaksOf, sneakCard, skelCards, fadeImages, copy } = window.Apex;
+  const { $, $$, esc, icon, fmtDate, pad3, media, load, sneaksOf, sneakCard, skelCards, fadeImages, copy, reveal } = window.Apex;
 
   const grid = $("#all");
   grid.innerHTML = skelCards(6);
@@ -13,6 +13,7 @@
       ? shown.map((s) => sneakCard(s, num(s))).join("")
       : `<div class="empty">${icon("image")}<b>No sneaks yet</b><span>The first one drops soon. Join the Discord to get pinged.</span></div>`;
     fadeImages(grid);
+    reveal(grid);
   };
 
   const renderTags = () => {

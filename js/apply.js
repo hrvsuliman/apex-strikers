@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { $, $$, esc, icon, info, post, copy, toast, CFG } = window.Apex;
+  const { $, $$, esc, icon, info, post, copy, toast, CFG, reveal } = window.Apex;
   const F = window.APEX_FORMS;
   const stage = $("#stage");
   const ORDER = ["tester", "creator", "developer"];
@@ -23,7 +23,7 @@
 
   /* ── Role picker ── */
   const picker = (open) => {
-    stage.innerHTML = `<div class="grid roles">${ORDER.map((k, i) => {
+    stage.innerHTML = `<div class="grid roles" data-stagger="3">${ORDER.map((k, i) => {
       const K = F.KINDS[k];
       const on = open ? !!open[k] : null;
       return `<a class="role${on === false ? " closed" : ""}" href="?role=${k}" data-role="${k}">
@@ -33,7 +33,12 @@
         <div class="foot"><span class="kicker">${on === false ? "See details" : "Start"}</span>${icon("arrow")}</div>
       </a>`;
     }).join("")}</div>`;
+    reveal(stage);
+    // only the first render animates; the refresh once open/closed is known just swaps in place
+    if (pickerShown) $$(".role", stage).forEach((r) => r.classList.add("in", "rv-done"));
+    pickerShown = true;
   };
+  let pickerShown = false;
   stage.addEventListener("click", (e) => {
     const a = e.target.closest("[data-role]");
     if (a && !e.metaKey && !e.ctrlKey) e.preventDefault(), go(a.dataset.role);
@@ -125,7 +130,7 @@
           ? `<div class="notice">${icon("lock")}<div><b style="color:var(--fg)">${open ? `${esc(K.title)} applications are closed right now.` : "Applications can't be sent right now."}</b><br />${open ? "Join the Discord and you'll hear when they open again." : "Try again in a bit, or ask in the Discord."}</div></div>
              <div style="margin-top:20px"><a class="btn btn-line" href="${esc(CFG.discord)}" data-link="discord" target="_blank" rel="noopener">${icon("discord")}Join the Discord</a></div>`
           : `<form class="form" id="form" novalidate>
-              ${K.sections.map((s, i) => `<fieldset class="fs"><div class="fs-head"><span class="sec-num" style="padding:0">0${i + 1}</span><legend class="display">${esc(s.title)}</legend></div><div class="fields">${s.fields.map((f) => fieldHtml(f)).join("")}</div></fieldset>`).join("")}
+              ${K.sections.map((s, i) => `<fieldset class="fs rv"><div class="fs-head"><span class="sec-num" style="padding:0">0${i + 1}</span><legend class="display">${esc(s.title)}</legend></div><div class="fields">${s.fields.map((f) => fieldHtml(f)).join("")}</div></fieldset>`).join("")}
               <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label></div>
               <div class="form-end">
                 <div class="form-msg" id="formMsg" role="alert"></div>
@@ -135,6 +140,7 @@
             </form>`
       }</div>
     </div>`;
+    reveal(stage);
     if (closed) return;
     const form = $("#form");
     form.addEventListener("input", onInput);

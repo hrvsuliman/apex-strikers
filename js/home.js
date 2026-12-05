@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const { $, $$, esc, icon, fmtDate, pad3, media, load, sneaksOf, linksOf, linkBy, info, sneakCard, skelCards, linkCard, fadeImages } = window.Apex;
+  const { $, $$, esc, icon, fmtDate, pad3, media, load, sneaksOf, linksOf, linkBy, info, sneakCard, skelCards, linkCard, fadeImages, reveal, countUp } = window.Apex;
 
   $("#latest").innerHTML = skelCards(3);
 
@@ -27,7 +27,7 @@
     const frame = $("#heroArt .frame");
     if (d.home.heroImage === "") {
       frame.classList.remove("has-img");
-      $("#heroImg").outerHTML = `<div class="mark">${window.Apex.EMBLEM}</div>`;
+      $("#heroImg").outerHTML = `<div class="mark"><img src="assets/logo-mark.webp" alt="" style="width:60%;height:auto" /></div>`;
     } else swap($("#heroImg"), d.home.heroImage);
     frame.classList.toggle("wide", !!d.home.heroWide);
     if (d.home.heroCaption) $("#heroCap").textContent = d.home.heroCaption;
@@ -36,13 +36,14 @@
 
     // Sneaks
     const { list, num } = sneaksOf(d);
-    $("#statCount").textContent = pad3(list.length);
+    countUp($("#statCount"), list.length, pad3);
     const newest = [...list].sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     $("#statLast").textContent = newest ? fmtDate(newest.date) : "None yet";
     $("#latest").innerHTML = list.length
       ? list.slice(0, 3).map((s) => sneakCard(s, num(s))).join("")
       : `<div class="empty">${icon("image")}<b>No sneaks yet</b><span>The first one drops soon. Join the Discord to get pinged.</span></div>`;
     fadeImages($("#latest"));
+    reveal($("#latest"));
 
     // Links
     const ls = linksOf(d);
@@ -50,6 +51,7 @@
     grid.className = `grid links n${Math.min(ls.length, 4)}`;
     grid.innerHTML = ls.length ? ls.map(linkCard).join("") : `<div class="empty">${icon("link")}<b>Links coming soon</b></div>`;
     fadeImages(grid);
+    reveal(grid);
   });
 
   // Which applications are open right now

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <script>document.documentElement.classList.add("js")</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Sneaks · Apex Strikers</title>
   <meta name="description" content="Screenshots, clips and work in progress from Apex Strikers, a football game on Roblox." />
@@ -11,7 +12,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://hrvsuliman.github.io/apex-strikers/assets/og.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
@@ -24,10 +26,10 @@
   <a class="sr" href="#main">Skip to content</a>
   <header class="site-head">
     <div class="wrap head-in">
-      <a class="brand" href="./" aria-label="Apex Strikers home" data-emblem><span>Apex Strikers</span></a>
+      <a class="brand" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="74" height="40" decoding="async" /></a>
       <nav class="nav" id="nav" aria-label="Main">
         <a href="./" data-nav="home">Home</a>
-        <a href="sneaks.html" data-nav="sneaks">Sneaks</a>
+        <a href="sneaks.html" data-nav="sneaks" data-sneaks>Sneaks</a>
         <a href="./#links" data-nav="links">Links</a>
         <a href="apply.html" data-nav="apply">Apply</a>
       </nav>
@@ -36,21 +38,21 @@
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" data-sneaks>
     <section class="page-head">
       <div class="wrap">
-        <p class="kicker">Straight from development</p>
-        <h1 class="display">Sneaks</h1>
-        <p class="lead">Screenshots, clips and work in progress from Apex Strikers. Pinned ones stay on top, the rest are newest first.</p>
+        <p class="kicker ld" style="--d:1">Straight from development</p>
+        <h1 class="display ld-title" style="--d:2">Sneaks</h1>
+        <p class="lead ld" style="--d:4">Screenshots, clips and work in progress from Apex Strikers. Pinned ones stay on top, the rest are newest first.</p>
       </div>
     </section>
     <section class="block" style="border-top: 0; padding-top: clamp(28px, 4vw, 44px)">
       <div class="wrap">
-        <div class="toolbar">
+        <div class="toolbar ld" style="--d:5">
           <div class="chips" id="tags" aria-label="Filter by tag"></div>
           <span class="kicker" id="count"></span>
         </div>
-        <div class="grid grid-3" id="all"></div>
+        <div class="grid grid-3" id="all" data-stagger="3"></div>
       </div>
     </section>
   </main>
@@ -58,13 +60,13 @@
   <footer class="site-foot">
     <div class="wrap foot-in">
       <div class="foot-brand">
-        <a class="brand" href="./" data-emblem><span>Apex Strikers</span></a>
-        <p>A football game on Roblox, still in development. Sneaks land here first.</p>
+        <a class="brand brand-lg" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="111" height="60" loading="lazy" decoding="async" /></a>
+        <p>A football game on Roblox, still in development.</p>
       </div>
       <nav class="foot-nav" aria-label="Site">
         <p class="kicker">Site</p>
         <a href="./">Home</a>
-        <a href="sneaks.html">Sneaks</a>
+        <a href="sneaks.html" data-sneaks>Sneaks</a>
         <a href="apply.html">Apply</a>
       </nav>
       <nav class="foot-nav" id="footLinks" aria-label="Elsewhere" hidden>

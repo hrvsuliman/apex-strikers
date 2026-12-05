@@ -199,18 +199,93 @@
   /* ── Header + footer ── */
   const page = document.body.dataset.page;
   $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === page));
+  const head = $(".site-head");
   const menuBtn = $(".menu-btn");
   const nav = $("#nav");
   if (menuBtn && nav) {
+    // full-screen menu on phones: links come in one after another, Discord button at the bottom
+    $$("a", nav).forEach((a, i) => a.style.setProperty("--i", i));
+    nav.insertAdjacentHTML("beforeend", `<div class="nav-foot"><a class="btn btn-line" data-link="discord" data-icon="discord" href="#" target="_blank" rel="noopener">Join the Discord</a></div>`);
     const set = (open) => {
       nav.classList.toggle("open", open);
       menuBtn.setAttribute("aria-expanded", String(open));
       menuBtn.innerHTML = icon(open ? "close" : "menu");
+      document.documentElement.style.overflow = open ? "hidden" : "";
+      if (open) head.classList.remove("hide");
     };
     menuBtn.addEventListener("click", () => set(!nav.classList.contains("open")));
     nav.addEventListener("click", (e) => e.target.closest("a") && set(false));
-    addEventListener("keydown", (e) => e.key === "Escape" && set(false));
+    addEventListener("keydown", (e) => e.key === "Escape" && nav.classList.contains("open") && set(false));
+    matchMedia("(min-width: 761px)").addEventListener("change", (e) => e.matches && set(false));
   }
+
+  /* ── Motion ── */
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  // Header slides away while reading down the page and comes back when scrolling up
+  if (head && page !== "admin") {
+    let lastY = scrollY, busy = false;
+    addEventListener(
+      "scroll",
+      () => {
+        if (busy) return;
+        busy = true;
+        requestAnimationFrame(() => {
+          const y = Math.max(0, scrollY);
+          if (!(nav && nav.classList.contains("open")) && Math.abs(y - lastY) > 4) head.classList.toggle("hide", y > lastY && y > 240);
+          lastY = y;
+          busy = false;
+        });
+      },
+      { passive: true }
+    );
+    head.addEventListener("focusin", () => head.classList.remove("hide"));
+  }
+  // Scroll reveals. [data-stagger] containers reveal their children one after another.
+  const io =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          (entries) =>
+            entries.forEach((e) => {
+              if (!e.isIntersecting) return;
+              const el = e.target;
+              el.classList.add("in");
+              io.unobserve(el);
+              const i = Number(getComputedStyle(el).getPropertyValue("--i")) || 0;
+              setTimeout(() => el.classList.add("rv-done"), 1000 + i * 80);
+            }),
+          { rootMargin: "0px 0px -6% 0px", threshold: 0.08 }
+        )
+      : null;
+  const within = (root, sel) => [...(root.matches && root.matches(sel) ? [root] : []), ...$$(sel, root)];
+  const reveal = (root = document) => {
+    within(root, "[data-stagger]").forEach((box) => {
+      const per = Number(box.dataset.stagger) || 3;
+      [...box.children].forEach((c, i) => {
+        c.classList.add("rv");
+        c.style.setProperty("--i", i % per);
+      });
+    });
+    within(root, ".rv, .rv-title, .rv-wipe")
+      .filter((el) => !el.classList.contains("in"))
+      .forEach((el) => (io ? io.observe(el) : el.classList.add("in", "rv-done")));
+  };
+  // Numbers count up from zero the first time they show
+  const countUp = (el, n, fmt = String) => {
+    if (reduce.matches || !n) return void (el.textContent = fmt(n));
+    const t0 = performance.now();
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / 900);
+      el.textContent = fmt(Math.round(n * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  // The ticker only runs while it's on screen
+  $$(".ticker").forEach((t) => {
+    if (!("IntersectionObserver" in window)) return;
+    new IntersectionObserver(([e]) => t.classList.toggle("paused", !e.isIntersecting)).observe(t);
+  });
+  reveal();
   $$("[data-icon]").forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
   $$("[data-emblem]").forEach((el) => el.insertAdjacentHTML("afterbegin", EMBLEM));
   $$("[data-link=discord]").forEach((a) => (a.href = CFG.discord));
@@ -218,6 +293,9 @@
   if (year) year.textContent = new Date().getFullYear();
 
   load().then((d) => {
+    // Sneaks can be switched off from the admin (Home tab); everything marked data-sneaks follows it
+    document.documentElement.classList.toggle("show-sneaks", !!d.home.showSneaks);
+    if (page === "sneaks" && !d.home.showSneaks) return location.replace("./");
     const dc = linkBy(d, "discord");
     if (dc) $$("[data-link=discord]").forEach((a) => (a.href = dc.url));
     const foot = $("#footLinks");
@@ -228,5 +306,5 @@
     }
   });
 
-  window.Apex = { CFG, $, $$, esc, icon, EMBLEM, fmtDate, host, pad3, isUrl, media, setResolver, toast, copy, fadeImages, load, normalize, sneaksOf, linksOf, linkBy, info, post, sneakCard, skelCards, linkCard };
+  window.Apex = { CFG, $, $$, esc, icon, EMBLEM, fmtDate, host, pad3, isUrl, media, setResolver, toast, copy, fadeImages, load, normalize, sneaksOf, linksOf, linkBy, info, post, sneakCard, skelCards, linkCard, reveal, countUp };
 })();

@@ -19,6 +19,7 @@
   --pad: clamp(16px, 4vw, 40px);
   --head: 64px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 *,
@@ -90,6 +91,10 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
   margin-bottom: clamp(28px, 4vw, 48px);
 }
 .sec-num { font: 500 12px/1 var(--mono); color: var(--dim); padding-bottom: 0.55em; }
+main { counter-reset: sec; }
+.sec-num:empty::before { counter-increment: sec; content: counter(sec, decimal-leading-zero); }
+/* Sneaks are switched off on the site until the admin turns them back on (Home, "Show sneaks") */
+html:not(.show-sneaks) [data-sneaks] { display: none !important; }
 .sec-title { font-size: clamp(44px, 8vw, 96px); }
 .sec-aside { padding-bottom: 0.4em; }
 @media (max-width: 640px) {
@@ -103,8 +108,12 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
 .i-fill { fill: currentColor; }
 
 /* ── Buttons ──────────────────────────────────────── */
+/* Hover fills slide in from the left (transform only, so it stays smooth). */
 .btn {
   --h: 48px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -117,13 +126,29 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
   text-transform: uppercase;
   letter-spacing: 0.08em;
   white-space: nowrap;
-  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  transition: color 0.3s var(--out), border-color 0.3s var(--out), transform 0.2s var(--out);
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s var(--out);
 }
 .btn-solid { background: var(--fg); color: var(--bg); }
-.btn-solid:hover { background: var(--bg); color: var(--fg); }
+.btn-solid::before { background: var(--bg); }
 .btn-line { border-color: var(--line-2); }
-.btn-line:hover { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.btn-line::before { background: var(--fg); }
+@media (hover: hover) {
+  .btn:hover::before { transform: scaleX(1); transform-origin: left; }
+  .btn-solid:hover { color: var(--fg); }
+  .btn-line:hover { border-color: var(--fg); color: var(--bg); }
+}
+.btn:active { transform: scale(0.97); }
 .btn-sm { --h: 36px; padding: 0 14px; font-size: 12px; }
 .btn[disabled], .btn.is-busy { opacity: 0.45; pointer-events: none; }
 .btn .i { width: 16px; height: 16px; }
@@ -139,10 +164,14 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
   border-bottom: 1px solid var(--line-2);
   transition: color 0.15s, border-color 0.15s;
 }
-.btn-text:hover { color: var(--fg); border-color: var(--fg); }
-.btn-text .i { width: 14px; height: 14px; }
+.btn-text .i { width: 14px; height: 14px; transition: transform 0.35s var(--out); }
+@media (hover: hover) {
+  .btn-text:hover { color: var(--fg); border-color: var(--fg); }
+  .btn-text:hover .i { transform: translateX(3px); }
+}
 
 /* ── Header ───────────────────────────────────────── */
+/* Slides away while scrolling down, comes back on the way up. */
 .site-head {
   position: sticky;
   top: 0;
@@ -150,14 +179,18 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
   height: var(--head);
   background: var(--bg);
   border-bottom: 1px solid var(--line);
+  transition: transform 0.4s var(--out);
+  view-transition-name: site-head;
 }
+.site-head.hide { transform: translateY(-100%); }
 .head-in { height: 100%; display: flex; align-items: center; gap: 32px; }
-.brand { display: inline-flex; align-items: center; gap: 12px; flex: none; }
-.brand .emblem { width: 26px; height: 26px; }
-.brand span { font: 850 19px/1 var(--sans); font-stretch: 70%; text-transform: uppercase; letter-spacing: 0.02em; }
+.brand { display: inline-flex; align-items: center; flex: none; transition: opacity 0.2s; }
+.brand img { height: 40px; width: auto; }
+.brand-lg img { height: 60px; }
+@media (hover: hover) { .site-head .brand:hover { opacity: 0.8; } }
 .emblem path { fill: currentColor; }
 .nav { display: flex; gap: 28px; margin-right: auto; }
-.nav a {
+.nav > a {
   position: relative;
   font: 500 12px/1 var(--mono);
   text-transform: uppercase;
@@ -166,11 +199,18 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
   padding: 8px 0;
   transition: color 0.15s;
 }
-.nav a:hover, .nav a.on { color: var(--fg); }
-.nav a.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--fg); }
-.menu-btn { display: none; width: 40px; height: 40px; align-items: center; justify-content: center; border: 1px solid var(--line-2); }
+.nav > a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--fg); transform: scaleX(0); transform-origin: right; transition: transform 0.4s var(--out); }
+.nav > a.on { color: var(--fg); }
+.nav > a.on::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .nav > a:hover { color: var(--fg); }
+  .nav > a:hover::after { transform: scaleX(1); transform-origin: left; }
+}
+.nav-foot { display: none; }
+.menu-btn { display: none; width: 40px; height: 40px; align-items: center; justify-content: center; border: 1px solid var(--line-2); -webkit-tap-highlight-color: transparent; }
 .menu-btn .i { width: 18px; height: 18px; }
 
+/* Phones and small tablets: a full-screen menu with big type */
 @media (max-width: 760px) {
   .head-in { gap: 12px; }
   .head-dc { margin-left: auto; }
@@ -180,24 +220,47 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
     top: var(--head);
     left: 0;
     right: 0;
+    height: calc(100dvh - var(--head));
     flex-direction: column;
     gap: 0;
+    margin: 0;
     background: var(--bg);
-    border-bottom: 1px solid var(--line);
-    padding: 8px var(--pad) 16px;
-    transform: translateY(-8px);
-    opacity: 0;
+    padding: 12px var(--pad) calc(24px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    counter-reset: m;
+    clip-path: inset(0 0 100% 0);
     visibility: hidden;
-    transition: opacity 0.18s, transform 0.18s var(--ease), visibility 0s 0.18s;
+    transition: clip-path 0.5s var(--out), visibility 0s 0.5s;
   }
-  .nav.open { opacity: 1; transform: none; visibility: visible; transition: opacity 0.18s, transform 0.18s var(--ease); }
-  .nav a { padding: 16px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-  .nav a:last-child { border-bottom: 0; }
-  .nav a.on::after { display: none; }
+  .nav.open { clip-path: inset(0); visibility: visible; transition: clip-path 0.5s var(--out); }
+  .nav > a {
+    counter-increment: m;
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    font: 850 clamp(40px, 13vw, 64px)/0.9 var(--sans);
+    font-stretch: 66%;
+    letter-spacing: 0;
+    color: var(--fg);
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.3s, transform 0.5s var(--out);
+  }
+  .nav > a::before { content: "0" counter(m); font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: var(--dim); }
+  .nav > a::after { display: none; }
+  .nav > a.on { color: var(--fg); }
+  .nav > a:not(.on) { color: var(--fg-2); }
+  .nav.open > a { opacity: 1; transform: none; transition-delay: calc(var(--i, 0) * 55ms + 120ms); }
+  .nav-foot { display: flex; margin-top: auto; padding-top: 24px; opacity: 0; transition: opacity 0.4s 0.35s; }
+  .nav.open .nav-foot { opacity: 1; }
+  .nav-foot .btn { width: 100%; }
 }
 @media (max-width: 400px) {
   .head-dc span { display: none; }
   .head-dc { padding: 0 10px; }
+  .brand img { height: 34px; }
 }
 
 /* ── Hero ─────────────────────────────────────────── */
@@ -240,7 +303,7 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
 .stat { padding: 20px 0 24px; display: flex; flex-direction: column; gap: 6px; }
 .stat + .stat { padding-left: 24px; border-left: 1px solid var(--line); }
 .stat b { font: 600 15px/1.2 var(--mono); letter-spacing: 0.02em; }
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .hero-in { grid-template-columns: 1fr; }
   .hero-main { padding-top: 20px; }
   .hero-art { max-width: 520px; }
@@ -253,7 +316,8 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
 /* ── Key art band ─────────────────────────────────── */
 .keyart { border-bottom: 1px solid var(--line); padding-block: clamp(24px, 4vw, 48px); }
 .ka-frame { position: relative; margin: 0; border: 1px solid var(--line-2); background: var(--bg-1); aspect-ratio: 3 / 2; }
-.ka-frame img { width: 100%; height: 100%; object-fit: cover; }
+.ka-in { position: absolute; inset: 0; overflow: hidden; }
+.ka-in img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ── Sneak cards ──────────────────────────────────── */
 .grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }
@@ -613,6 +677,130 @@ textarea.inp { height: auto; min-height: 136px; padding: 12px 14px; resize: vert
 .notice { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--line-2); color: var(--fg-2); font-size: 14px; }
 .notice .i { margin-top: 2px; }
 
+/* ── Motion ───────────────────────────────────────── */
+/* Everything here moves only transform, opacity or clip-path, so phones keep 60 fps.
+   .ld = plays on page load, .rv = plays when scrolled into view (js/core.js adds .in). */
+
+@keyframes ld-rise { from { opacity: 0; transform: translateY(22px); } }
+@keyframes ld-logo { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
+@keyframes ld-wipe { from { clip-path: inset(100% 0 0 0); } }
+@keyframes ld-zoom { from { transform: scale(1.14); } }
+@keyframes ld-title { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@keyframes corner-in { from { opacity: 0; transform: translate(var(--cx, 0), var(--cy, 0)); } }
+
+.ld { animation: ld-rise 0.9s var(--out) both; animation-delay: calc(var(--d, 0) * 80ms + 60ms); }
+.ld-logo { animation: ld-logo 1.1s var(--out) both; animation-delay: calc(var(--d, 0) * 80ms + 60ms); }
+.ld-logo img { animation: float 7s ease-in-out 1.4s infinite; }
+.ld-title { animation: ld-title 1s var(--out) both; animation-delay: calc(var(--d, 0) * 80ms + 60ms); }
+.ld-wipe { animation: ld-wipe 1.1s var(--out) both; animation-delay: calc(var(--d, 0) * 80ms + 60ms); }
+.ld-wipe > img { animation: ld-zoom 1.6s var(--out) both; animation-delay: calc(var(--d, 0) * 80ms + 60ms); }
+.ld-wipe .corner, .rv-wipe .corner { animation: corner-in 0.8s var(--out) both; animation-delay: calc(var(--d, 0) * 80ms + 500ms); }
+.corner.tl { --cx: -10px; --cy: -10px; }
+.corner.tr { --cx: 10px; --cy: -10px; }
+.corner.bl { --cx: -10px; --cy: 10px; }
+.corner.br { --cx: 10px; --cy: 10px; }
+.rv-wipe .corner { animation-play-state: paused; }
+.rv-wipe.in .corner { animation-play-state: running; }
+
+/* scroll reveals */
+.js .rv { opacity: 0; transform: translateY(28px); }
+.js .rv.in { opacity: 1; transform: none; transition: opacity 0.8s var(--out), transform 0.9s var(--out), background-color 0.2s, padding 0.25s var(--out); transition-delay: calc(var(--i, 0) * 80ms); }
+.js .rv.in.rv-done { transition-delay: 0s; transition-duration: 0.2s, 0.2s, 0.2s, 0.25s; }
+
+/* section titles: a white bar sweeps across and leaves the word behind */
+.sec-title { justify-self: start; }
+.js .rv-title { position: relative; color: transparent; }
+.js .rv-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0.06em;
+  bottom: 0.04em;
+  background: var(--fg);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.js .rv-title.in { animation: title-text 0.9s var(--out) both; }
+.js .rv-title.in::after { animation: title-bar 0.9s var(--out) both; }
+@keyframes title-bar {
+  0% { transform: scaleX(0); transform-origin: left; }
+  45% { transform: scaleX(1); transform-origin: left; }
+  55% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
+@keyframes title-text { 0%, 49% { color: transparent; } 50%, 100% { color: var(--fg); } }
+
+/* big images open from the bottom and settle from a slight zoom */
+.js .rv-wipe .ka-in { clip-path: inset(100% 0 0 0); }
+.js .rv-wipe.in .ka-in { clip-path: inset(0); transition: clip-path 1.2s var(--out); }
+.js .rv-wipe .ka-in img { transform: scale(1.14); }
+.js .rv-wipe.in .ka-in img { transform: none; transition: transform 1.8s var(--out); }
+/* Where the browser supports scroll-linked animation, the key art keeps drifting while you scroll past */
+@supports (animation-timeline: view()) {
+  .js .rv-wipe.in .ka-in img { animation: ka-drift linear both; animation-timeline: view(); animation-range: cover 0% cover 100%; }
+  @keyframes ka-drift { from { transform: translateY(-3%) scale(1.08); } to { transform: translateY(3%) scale(1.08); } }
+}
+
+/* ── Ticker ───────────────────────────────────────── */
+.ticker { overflow: hidden; border-bottom: 1px solid var(--line); padding-block: clamp(14px, 2vw, 22px); user-select: none; contain: content; }
+.ticker-track { display: flex; align-items: center; width: max-content; animation: ticker 42s linear infinite; }
+.ticker.paused .ticker-track { animation-play-state: paused; }
+.ticker span {
+  font: 850 clamp(40px, 7vw, 96px)/1 var(--sans);
+  font-stretch: 66%;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding-inline: clamp(16px, 2.4vw, 32px);
+}
+.ticker span.o { color: transparent; -webkit-text-stroke: 1px var(--fg-2); }
+.ticker i { flex: none; width: clamp(8px, 1vw, 12px); height: clamp(8px, 1vw, 12px); background: var(--fg); }
+@keyframes ticker { to { transform: translateX(-25%); } }
+
+/* ── Viewer + cards ───────────────────────────────── */
+@keyframes pop { from { opacity: 0; transform: scale(0.97); } }
+.viewer.in .v-media > * { animation: pop 0.45s var(--out) both; }
+.card:active, .row:active, .role:active, .chip:active { transform: scale(0.985); }
+.card, .row, .role { transition: background-color 0.2s, padding 0.25s var(--out), transform 0.2s var(--out); }
+
+/* Touch screens have no hover: keep tap states clean instead of "stuck" hovers */
+@media (hover: none) {
+  .card:hover, .role:hover { background: var(--bg); }
+  .card:hover .card-media img, .link-card:hover .card-media .ph svg { transform: none; }
+  .row:hover { background: none; padding-inline: 0; }
+  .row:hover .arrow, .link-card:hover .go { background: none; color: inherit; border-color: var(--line-2); }
+  .opt:hover span { border-color: var(--line-2); color: var(--fg-2); }
+  .chip:hover { border-color: var(--line-2); color: var(--fg-2); }
+}
+
+/* Page to page: a quick fade and lift, header stays put (supported browsers only) */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-out 0.22s ease-in both; }
+::view-transition-new(root) { animation: vt-in 0.45s var(--out) both; }
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* Visitors who turned animations off in their system settings (Windows: Accessibility, Animation effects)
+   get no movement at all, only soft fades so the page still feels alive. */
+@keyframes fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  html { scroll-behavior: auto; }
+  .ld, .ld-logo, .ld-title, .ld-wipe { animation: fade 0.7s ease both !important; animation-delay: calc(var(--d, 0) * 70ms) !important; }
+  .ld-wipe > img, .ld-logo img, .ld-wipe .corner, .rv-wipe .corner, .ticker-track, .ka-in img { animation: none !important; }
+  .js .rv { transform: none; }
+  .js .rv.in { transition: opacity 0.7s ease, background-color 0.2s; }
+  .js .rv-title { color: var(--fg); opacity: 0; }
+  .js .rv-title.in { opacity: 1; animation: none; transition: opacity 0.7s ease; }
+  .js .rv-title::after { display: none; }
+  .js .rv-wipe .ka-in { clip-path: none; }
+  .js .rv-wipe { opacity: 0; }
+  .js .rv-wipe.in { opacity: 1; transition: opacity 0.9s ease; }
+  .js .rv-wipe .ka-in img, .js .rv-wipe.in .ka-in img { transform: none; }
+  .card:hover .card-media img, .row:hover, .btn:active, .card:active, .row:active, .role:active { transform: none; }
+  .row:hover { padding-inline: 0; }
+  .site-head, .nav, .nav > a, .btn::before, .nav > a::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  .viewer.in .v-media > * { animation: fade 0.3s ease both; }
+  ::view-transition-old(root) { animation: none; }
+  ::view-transition-new(root) { animation: fade 0.3s ease both; }
 }

@@ -6,7 +6,8 @@
     "heroImage": "media/home/faces.webp",
     "heroCaption": "In development",
     "heroWide": false,
-    "keyArt": "media/home/key-art.webp"
+    "keyArt": "media/home/key-art.webp",
+    "showSneaks": false
   },
   "links": [
     {
