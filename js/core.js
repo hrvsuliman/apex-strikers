@@ -221,7 +221,6 @@
   }
 
   /* ── Motion ── */
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   // Header slides away while reading down the page and comes back when scrolling up
   if (head && page !== "admin") {
     let lastY = scrollY, busy = false;
@@ -272,7 +271,7 @@
   };
   // Numbers count up from zero the first time they show
   const countUp = (el, n, fmt = String) => {
-    if (reduce.matches || !n) return void (el.textContent = fmt(n));
+    if (!n) return void (el.textContent = fmt(n));
     const t0 = performance.now();
     const tick = (t) => {
       const p = Math.min(1, (t - t0) / 900);

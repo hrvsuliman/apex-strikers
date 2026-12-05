@@ -788,26 +788,12 @@ textarea.inp { height: auto; min-height: 136px; padding: 12px 14px; resize: vert
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
 
-/* Visitors who turned animations off in their system settings (Windows: Accessibility, Animation effects)
-   get no movement at all, only soft fades so the page still feels alive. */
-@keyframes fade { from { opacity: 0; } }
+/* Motion plays for everyone. Visitors who turned animations off in their system
+   (Windows: Accessibility, Animation effects) only skip the endless effects:
+   the floating logo and the key art drifting while scrolling. */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .ld, .ld-logo, .ld-title, .ld-wipe { animation: fade 0.7s ease both !important; animation-delay: calc(var(--d, 0) * 70ms) !important; }
-  .ld-wipe > img, .ld-logo img, .ld-wipe .corner, .rv-wipe .corner, .ticker-track, .ka-in img { animation: none !important; }
-  .js .rv { transform: none; }
-  .js .rv.in { transition: opacity 0.7s ease, background-color 0.2s; }
-  .js .rv-title { color: var(--fg); opacity: 0; }
-  .js .rv-title.in { opacity: 1; animation: none; transition: opacity 0.7s ease; }
-  .js .rv-title::after { display: none; }
-  .js .rv-wipe .ka-in { clip-path: none; }
-  .js .rv-wipe { opacity: 0; }
-  .js .rv-wipe.in { opacity: 1; transition: opacity 0.9s ease; }
-  .js .rv-wipe .ka-in img, .js .rv-wipe.in .ka-in img { transform: none; }
-  .card:hover .card-media img, .row:hover, .btn:active, .card:active, .row:active, .role:active { transform: none; }
-  .row:hover { padding-inline: 0; }
-  .site-head, .nav, .nav > a, .btn::before, .nav > a::after { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
-  .viewer.in .v-media > * { animation: fade 0.3s ease both; }
-  ::view-transition-old(root) { animation: none; }
-  ::view-transition-new(root) { animation: fade 0.3s ease both; }
+  .ld-logo img { animation: none; }
+  .js .rv-wipe.in .ka-in img { animation: none; }
 }
+/* hovering the ticker holds it still */
+@media (hover: hover) { .ticker:hover .ticker-track { animation-play-state: paused; } }
