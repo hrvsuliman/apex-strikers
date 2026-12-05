@@ -215,13 +215,19 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
 .hero-copy > .kicker { line-height: 16px; }
 .hero-main { margin-top: auto; padding-top: 32px; }
 .hero-title { font-size: clamp(56px, 25cqi, 184px); margin: 0 0 24px -0.03em; }
+/* the logo art has smoke on its left, so pull it out until the letters line up with the text */
+.hero-logo { margin: 0 0 24px; line-height: 0; }
+.hero-logo img { width: 106%; max-width: none; height: auto; margin-left: -6%; }
 .hero-text { max-width: 30em; color: var(--fg-2); font-size: clamp(16px, 1.5vw, 18px); }
 .hero-text + .hero-text { margin-top: 10px; }
 .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .hero-art { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .hero-art figcaption { order: -1; display: flex; justify-content: space-between; gap: 16px; line-height: 16px; }
 .hero-art .frame { position: relative; border: 1px solid var(--line-2); background: var(--bg-1); aspect-ratio: 1 / 1; overflow: hidden; }
+.hero-art .frame.has-img { aspect-ratio: auto; }
+.hero-art .frame.has-img img { height: auto; max-height: 82vh; object-fit: cover; }
 .hero-art .frame.wide { aspect-ratio: 16 / 10; }
+.hero-art .frame.wide img { height: 100%; max-height: none; }
 .hero-art img { width: 100%; height: 100%; object-fit: cover; }
 .hero-art .mark { width: 100%; height: 100%; display: grid; place-items: center; }
 .hero-art .mark svg { width: 40%; height: auto; color: var(--fg); }
@@ -243,6 +249,11 @@ html { scrollbar-color: #333 var(--bg); scrollbar-width: thin; }
   .hero-foot { grid-template-columns: 1fr 1fr; }
   .stat:nth-child(3) { grid-column: 1 / -1; padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
 }
+
+/* ── Key art band ─────────────────────────────────── */
+.keyart { border-bottom: 1px solid var(--line); padding-block: clamp(24px, 4vw, 48px); }
+.ka-frame { position: relative; margin: 0; border: 1px solid var(--line-2); background: var(--bg-1); aspect-ratio: 3 / 2; }
+.ka-frame img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ── Sneak cards ──────────────────────────────────── */
 .grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); }

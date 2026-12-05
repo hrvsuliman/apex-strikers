@@ -117,10 +117,11 @@
     });
 
   /* ── Data ── */
-  const EMPTY = { home: { tagline: "", intro: "", heroImage: "" }, links: [], sneaks: [] };
+  // home.logo / heroImage / keyArt: missing = keep the art the page ships with, "" = removed in the admin
+  const EMPTY = { home: { tagline: "", intro: "" }, links: [], sneaks: [] };
   const normalize = (d) => {
     d = d && typeof d === "object" ? d : {};
-    d.home = Object.assign({ tagline: "", intro: "", heroImage: "" }, d.home || {});
+    d.home = Object.assign({ tagline: "", intro: "" }, d.home || {});
     d.links = Array.isArray(d.links) ? d.links : [];
     d.sneaks = Array.isArray(d.sneaks) ? d.sneaks : [];
     d.sneaks.forEach((s) => (s.media = Array.isArray(s.media) ? s.media : []));

@@ -2,9 +2,11 @@
   "home": {
     "tagline": "Fast football on Roblox, built around styles and big moments.",
     "intro": "",
-    "heroImage": "",
+    "logo": "media/home/logo.webp",
+    "heroImage": "media/home/faces.webp",
     "heroCaption": "In development",
-    "heroWide": false
+    "heroWide": false,
+    "keyArt": "media/home/key-art.webp"
   },
   "links": [
     {

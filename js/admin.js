@@ -78,7 +78,7 @@
   const refs = (d) => {
     const out = new Set();
     if (!d) return out;
-    if (d.home.heroImage) out.add(d.home.heroImage);
+    ["logo", "heroImage", "keyArt"].forEach((k) => d.home[k] && out.add(d.home[k]));
     d.links.forEach((l) => l.image && out.add(l.image));
     d.sneaks.forEach((s) => s.media.forEach((m) => ["src", "thumb", "poster"].forEach((k) => m[k] && out.add(m[k]))));
     return new Set([...out].filter((p) => p.startsWith("media/")));
@@ -592,37 +592,49 @@
   </div>`;
 
   /* ════════ Home ════════ */
+  // The three pieces of art on the home page. Logos keep their transparency (WebP with alpha).
+  const HOME_ART = [
+    { key: "logo", label: "Logo", hint: "The big logo at the top. Use a PNG with a transparent background. Without one the page shows APEX STRIKERS in text.", base: "media/home/logo", maxW: 1400, pic: "contain" },
+    { key: "heroImage", label: "Art next to the logo", hint: "Tall art works best. Without one the page shows the emblem.", base: "media/home/hero", maxW: 1600, wide: true },
+    { key: "keyArt", label: "Key art band", hint: "The big wide image right under the top section. 3:2 works best. Without one the band is hidden.", base: "media/home/key-art", maxW: 2400 },
+  ];
   const homeView = () => {
     const h = data.home;
+    const artField = (a) => `<div class="field"><span class="f-label">${esc(a.label)}</span><p class="f-hint">${esc(a.hint)}</p>
+      <div class="img-field"><div class="pic"${a.pic === "contain" ? ' style="background:var(--bg)"' : ""}>${h[a.key] ? `<img src="${esc(media(h[a.key]))}" alt=""${a.pic === "contain" ? ' style="object-fit:contain"' : ""} />` : icon("image")}</div>
+      <div class="btns" style="flex-direction:column;align-items:flex-start"><span class="btns"><button type="button" class="btn btn-sm btn-line" data-art="${a.key}">${icon("image")}${h[a.key] ? "Change image" : "Add image"}</button>${h[a.key] ? `<button type="button" class="btn btn-sm btn-line" data-noart="${a.key}">Remove</button>` : ""}</span>
+      ${a.wide ? `<label class="check"><input type="checkbox" id="h-wide" ${h.heroWide ? "checked" : ""} /><span>Crop it to a wide frame (16:10)</span></label>` : ""}</div></div></div>`;
     main.innerHTML = `<div class="wrap" style="max-width:900px"><div class="panel">
       <div class="panel-head"><span class="kicker">Home page</span><a class="btn btn-sm btn-line" href="./" target="_blank" rel="noopener">${icon("out")}View</a></div>
       <div class="panel-body">
-        <div class="field"><label class="f-label" for="h-tag">Main line</label><p class="f-hint">Sits under the big APEX STRIKERS title.</p><input class="inp" id="h-tag" maxlength="140" value="${esc(h.tagline)}" placeholder="Fast football on Roblox, built around styles and big moments." /></div>
+        ${artField(HOME_ART[0])}
+        <div class="field"><label class="f-label" for="h-tag">Main line</label><p class="f-hint">Sits right under the logo.</p><input class="inp" id="h-tag" maxlength="140" value="${esc(h.tagline)}" placeholder="Fast football on Roblox, built around styles and big moments." /></div>
         <div class="field"><label class="f-label" for="h-intro">Second line <span class="opt-tag">Optional</span></label><textarea class="inp" id="h-intro" maxlength="400" rows="3">${esc(h.intro)}</textarea></div>
-        <div class="field"><span class="f-label">Key art</span><p class="f-hint">Shown next to the title. Without one the site shows the emblem.</p>
-          <div class="img-field"><div class="pic">${h.heroImage ? `<img src="${esc(media(h.heroImage))}" alt="" />` : icon("image")}</div>
-          <div class="btns" style="flex-direction:column;align-items:flex-start"><span class="btns"><button type="button" class="btn btn-sm btn-line" id="h-img">${icon("image")}${h.heroImage ? "Change image" : "Add image"}</button>${h.heroImage ? `<button type="button" class="btn btn-sm btn-line" id="h-noimg">Remove</button>` : ""}</span>
-          <label class="check"><input type="checkbox" id="h-wide" ${h.heroWide ? "checked" : ""} /><span>Wide frame (16:10) instead of tall (4:5)</span></label></div></div></div>
-        <div class="field"><label class="f-label" for="h-cap">Caption under the art <span class="opt-tag">Optional</span></label><input class="inp" id="h-cap" maxlength="40" value="${esc(h.heroCaption || "")}" placeholder="In development" /></div>
+        ${artField(HOME_ART[1])}
+        <div class="field"><label class="f-label" for="h-cap">Caption above the art <span class="opt-tag">Optional</span></label><input class="inp" id="h-cap" maxlength="40" value="${esc(h.heroCaption || "")}" placeholder="In development" /></div>
+        ${artField(HOME_ART[2])}
       </div></div></div>`;
     const upd = (k, v) => ((h[k] = v), changed());
     $("#h-tag").oninput = (e) => upd("tagline", e.target.value.trim());
     $("#h-intro").oninput = (e) => upd("intro", e.target.value.trim());
     $("#h-cap").oninput = (e) => upd("heroCaption", e.target.value.trim());
     $("#h-wide").onchange = (e) => upd("heroWide", e.target.checked);
-    $("#h-img").onclick = async () => {
-      const [f] = await pick("image/png,image/jpeg,image/webp", false);
-      if (!f) return;
-      try {
-        dropPending(h.heroImage);
-        upd("heroImage", await processSingle(f, "media/home/hero", 2000));
-        homeView();
-      } catch (err) {
-        toast(err.message);
-      }
-    };
-    const no = $("#h-noimg");
-    if (no) no.onclick = () => (dropPending(h.heroImage), upd("heroImage", ""), homeView());
+    main.querySelectorAll("[data-art]").forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const a = HOME_ART.find((x) => x.key === b.dataset.art);
+          const [f] = await pick("image/png,image/jpeg,image/webp", false);
+          if (!f) return;
+          try {
+            dropPending(h[a.key]);
+            upd(a.key, await processSingle(f, a.base, a.maxW));
+            homeView();
+          } catch (err) {
+            toast(err.message);
+          }
+        })
+    );
+    main.querySelectorAll("[data-noart]").forEach((b) => (b.onclick = () => (dropPending(h[b.dataset.noart]), upd(b.dataset.noart, ""), homeView())));
   };
 
   /* ════════ Applications ════════ */

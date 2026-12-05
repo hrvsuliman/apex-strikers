@@ -17,13 +17,22 @@
       btn.hidden = false;
       $("#heroSneaks").hidden = true;
     }
-    if (d.home.heroImage) {
-      const frame = $("#heroArt .frame");
-      frame.querySelector(".mark").outerHTML = `<img class="fade" src="${esc(media(d.home.heroImage))}" alt="Apex Strikers key art" decoding="async" fetchpriority="high" />`;
-      if (d.home.heroWide) frame.classList.add("wide");
-      fadeImages(frame);
-    }
+    // The page ships with the default art in place; the admin can swap each one or clear it
+    const swap = (img, path) => {
+      const want = media(path);
+      if (img.getAttribute("src") !== want) img.removeAttribute("width"), img.removeAttribute("height"), (img.src = want);
+    };
+    if (d.home.logo === "") $(".hero-logo").outerHTML = `<h1 class="display hero-title">Apex<br />Strikers</h1>`;
+    else if (d.home.logo) swap($("#heroLogo"), d.home.logo);
+    const frame = $("#heroArt .frame");
+    if (d.home.heroImage === "") {
+      frame.classList.remove("has-img");
+      $("#heroImg").outerHTML = `<div class="mark">${window.Apex.EMBLEM}</div>`;
+    } else swap($("#heroImg"), d.home.heroImage);
+    frame.classList.toggle("wide", !!d.home.heroWide);
     if (d.home.heroCaption) $("#heroCap").textContent = d.home.heroCaption;
+    if (d.home.keyArt === "") $("#keyArt").hidden = true;
+    else if (d.home.keyArt) swap($("#keyArtImg"), d.home.keyArt);
 
     // Sneaks
     const { list, num } = sneaksOf(d);
