@@ -48,7 +48,7 @@
   ];
   const MAX_FOLLOWERS = 2000000000;
 
-  /* ── Fields every form starts with ── */
+  /* -- Fields every form starts with -- */
   const DISCORD = { id: "discord", type: "discord", label: "Discord username", hint: "Your username, not your display name. All lowercase, no #1234 tag. This is the only way we contact you.", placeholder: "username" };
   const ROBLOX = { id: "roblox", type: "roblox", label: "Roblox username", hint: "Not your display name. We check that the account exists.", placeholder: "Username" };
   const REGION = { id: "region", type: "choice", label: "Where do you play from?", options: REGIONS };
@@ -139,7 +139,7 @@
     },
   };
 
-  /* ── Cleaning and checking answers ── */
+  /* -- Cleaning and checking answers -- */
   const DISCORD_RE = /^(?!.*\.\.)[a-z0-9_.]{2,32}$/;
   const ROBLOX_RE = /^(?=.{3,20}$)[A-Za-z0-9]+(_[A-Za-z0-9]+)?$/;
   const URL_RE = /^https:\/\/([a-z0-9-]+\.)+[a-z]{2,}(:\d{2,5})?(\/\S*)?$/i;
@@ -160,9 +160,9 @@
     v = cleanUrl(v).replace(/[?#].*$/, "").replace(/\/+$/, "");
     return v.replace(/^https:\/\/(m\.|mobile\.)/i, "https://www.");
   };
-  const cleanCount = (v) => String(v ?? "").trim().replace(/[\s,.'’_]/g, "");
+  const cleanCount = (v) => String(v ?? "").trim().replace(/[\s,.'\u2019_]/g, "");
 
-  const words = (s) => String(s || "").trim().split(/\s+/).filter((w) => /[A-Za-z0-9À-￿]{2,}/.test(w)).length;
+  const words = (s) => String(s || "").trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]{2,}/u.test(w)).length;
 
   const visible = (f, a) => {
     if (!f.if) return true;
