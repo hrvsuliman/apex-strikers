@@ -742,6 +742,7 @@
         const r = await post({ action: "setOpen", kind: appKind, open: want, password: auth.password });
         if (!r.ok) throw new Error(r.error);
         openMap = r.open;
+        try { sessionStorage.removeItem("apex.info"); } catch (e) {}
         toast(want ? "Open. People can apply now." : "Closed.");
       } catch (e) {
         toast(e.message || "Couldn't change it.");

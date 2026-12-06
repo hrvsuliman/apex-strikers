@@ -149,16 +149,44 @@
   const linkBy = (d, kind) => linksOf(d).find((l) => l.icon === kind);
 
   /* ── Applications backend ── */
+  // Open/closed rarely changes, so one answer is reused for 2 minutes per visitor (fewer requests on busy days)
   let infoP = null;
+  const INFO_KEY = "apex.info";
   const info = () =>
-    (infoP ||= !CFG.api
-      ? Promise.resolve(null)
-      : fetch(`${CFG.api}?action=info`)
-          .then((r) => r.json())
-          .then((d) => (d && d.ok && d.v >= 2 ? d : null))
-          .catch(() => null));
-  // text/plain so the browser skips the CORS preflight (Apps Script can't answer those)
-  const post = (body) => fetch(CFG.api, { method: "POST", body: JSON.stringify(body) }).then((r) => r.json());
+    (infoP ||= (() => {
+      if (!CFG.api) return Promise.resolve(null);
+      try {
+        const c = JSON.parse(sessionStorage.getItem(INFO_KEY) || "null");
+        if (c && Date.now() - c.t < 120000) return Promise.resolve(c.d);
+      } catch (e) {}
+      return fetch(`${CFG.api}?action=info`)
+        .then((r) => r.json())
+        .then((d) => {
+          const ok = d && d.ok && d.v >= 2 ? d : null;
+          if (ok) try { sessionStorage.setItem(INFO_KEY, JSON.stringify({ t: Date.now(), d: ok })); } catch (e) {}
+          return ok;
+        })
+        .catch(() => null);
+    })());
+  // text/plain so the browser skips the CORS preflight (Apps Script can't answer those).
+  // When the server says it's busy (or Google answers with an error page instead of data), nothing was saved,
+  // so it quietly tries again up to twice. A lost connection is NOT retried: the first send may have gone through.
+  const post = async (body, { retries = 2 } = {}) => {
+    for (let attempt = 0; ; attempt++) {
+      let res;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 30000);
+        const r = await fetch(CFG.api, { method: "POST", body: JSON.stringify(body), signal: ctrl.signal });
+        clearTimeout(timer);
+        res = await r.json().catch(() => ({ ok: false, busy: true, error: "The server is busy. Try again in a moment." }));
+      } catch (e) {
+        return { ok: false, error: e.name === "AbortError" ? "The server took too long to answer. Check your status below before sending again." : "Couldn't reach the server. Check your connection and try again." };
+      }
+      if (!res.busy || attempt >= retries) return res;
+      await new Promise((ok) => setTimeout(ok, 1500 * (attempt + 1)));
+    }
+  };
 
   /* ── Cards ── */
   const thumbOf = (s) => {
