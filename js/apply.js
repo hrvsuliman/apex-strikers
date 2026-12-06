@@ -3,7 +3,7 @@
   const { $, $$, esc, icon, info, post, copy, toast, CFG, reveal } = window.Apex;
   const F = window.APEX_FORMS;
   const stage = $("#stage");
-  const ORDER = ["tester", "creator", "developer"];
+  const ORDER = ["tester", "creator", "developer", "moderator"];
 
   const mem = {
     get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },

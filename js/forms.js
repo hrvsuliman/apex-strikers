@@ -14,6 +14,9 @@
   const ROLES = ["Scripter", "Builder", "3D Modeler", "Animator", "VFX Artist", "SFX Designer", "Composer", "Voice Actor", "UI Designer", "2D / GFX Artist"];
   const EXPERIENCE = ["Under 1 year", "1 to 2 years", "3 to 5 years", "5+ years"];
   const PAY = ["Robux", "USD", "Revenue share", "Open to talk"];
+  const AGES = ["13 to 15", "16 to 17", "18+"];
+  const MOD_WHERE = ["Discord server", "In-game servers"];
+  const ONLINE = ["Mornings", "Afternoons", "Evenings", "Late nights", "It changes"];
   const TOOLS = {
     Scripter: ["Luau", "Rojo", "roblox-ts", "Git", "Wally", "VS Code"],
     Builder: ["Roblox Studio", "Blender", "Archimedes", "F3X", "Substance Painter"],
@@ -135,6 +138,34 @@
           ],
         },
         { title: "Rules", fields: [{ id: "nda", type: "check", label: "Everything I see or make for Apex stays private until it's announced." }, AGE] },
+      ],
+    },
+
+    moderator: {
+      title: "Moderator",
+      blurb: "Mods keep the Discord and the game servers fun and fair for everyone. Staying calm matters more than being strict.",
+      looking: ["You stay calm when chat doesn't", "You treat everyone the same, friends included", "You're around when people need you"],
+      sections: [
+        { title: "You", fields: [DISCORD, ROBLOX, REGION, { id: "ageRange", type: "choice", label: "How old are you?", hint: "Just the range. Mods talk to a lot of players, so it matters.", options: AGES }] },
+        {
+          title: "Experience",
+          fields: [
+            { id: "where", type: "multi", label: "Where do you want to moderate?", hint: "Pick one or both.", options: MOD_WHERE },
+            { id: "modBefore", type: "choice", label: "Have you been a moderator before?", options: YESNO },
+            { id: "modBeforeWhere", type: "text", label: "Where was that, and for how long?", placeholder: "e.g. a 20K member Discord server, about a year", min: 8, max: 200, if: { id: "modBefore", eq: "Yes" } },
+            { id: "hours", type: "choice", label: "How much time could you give us per week?", options: HOURS },
+            { id: "online", type: "multi", label: "When are you usually online?", hint: "Pick everything that fits.", options: ONLINE },
+          ],
+        },
+        {
+          title: "Situations",
+          fields: [
+            { id: "scenarioFight", type: "long", label: "Two players start insulting each other in the Discord chat. What do you do, step by step?", min: 60, minWords: 12, max: 1000 },
+            { id: "scenarioExploit", type: "long", label: "Someone sends you a clip of a player exploiting in a match. What do you do?", min: 40, minWords: 8, max: 1000 },
+            { id: "why", type: "long", label: "Why do you want to moderate Apex?", min: 40, minWords: 8, max: 800 },
+          ],
+        },
+        { title: "Rules", fields: [{ id: "fair", type: "check", label: "I'll be fair to everyone, and what happens in the mod team stays in the mod team." }] },
       ],
     },
   };
@@ -261,7 +292,7 @@
   };
 
   window.APEX_FORMS = {
-    KINDS, PLATFORMS, ROLES, TOOLS, REGIONS, HOURS, YESNO, DEVICES, CONTENT, VIEWS, POSTING, EXPERIENCE, PAY, MAX_FOLLOWERS,
+    KINDS, PLATFORMS, ROLES, TOOLS, REGIONS, HOURS, YESNO, DEVICES, CONTENT, VIEWS, POSTING, EXPERIENCE, PAY, AGES, MOD_WHERE, ONLINE, MAX_FOLLOWERS,
     cleanDiscord, cleanUrl, cleanSocial, cleanCount, visible, optionsOf, labelOf, fieldsOf, check, validate, payload,
   };
 })();

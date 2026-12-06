@@ -65,6 +65,6 @@
       st.textContent = on ? "Open" : "Closed";
       st.classList.toggle("open", on);
     });
-    $("#statApply").textContent = any ? `${any} of 3 open` : "Closed";
+    $("#statApply").textContent = any ? `${any} of ${$$("#applyRows .row").length} open` : "Closed";
   });
 })();

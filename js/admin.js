@@ -670,7 +670,7 @@
       return "Couldn't reach the server.";
     }
   };
-  const KIND_LIST = ["tester", "creator", "developer"];
+  const KIND_LIST = ["tester", "creator", "developer", "moderator"];
   const stOf = (r) => r.status || "Pending";
   const ago = (iso) => {
     const d = new Date(iso);
@@ -683,6 +683,7 @@
   };
   const sumOf = (r) => {
     if (r.kind === "developer") return `${r.role || ""}${r.experience ? " · " + r.experience : ""}`;
+    if (r.kind === "moderator") return `${r.ageRange || ""} · ${r.where || ""}${r.modBefore === "Yes" ? " · modded before" : ""}`;
     if (r.kind === "creator") return `${Number(r.totalFollowers || 0).toLocaleString("en-US")} followers · ${F.PLATFORMS.filter((p) => r[p.id]).map((p) => p.name).join(", ")}`;
     return `${r.wasTester === "Yes" ? "Tested before" : "New"}${r.legacy ? ` · old sheet: ${r.legacy}` : ""} · ${r.devices || ""}`;
   };
