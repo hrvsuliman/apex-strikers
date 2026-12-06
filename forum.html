@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co https://cdn.discordapp.com https://i.ytimg.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.github.com https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://streamable.com; worker-src 'none'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <script>document.documentElement.classList.add("js")</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Forum · Apex Strikers</title>
+  <meta name="description" content="The Apex Strikers forum: post clips and photos, like and comment. Sign in with Discord." />
+  <meta name="theme-color" content="#000000" />
+  <meta property="og:title" content="Forum · Apex Strikers" />
+  <meta property="og:description" content="The Apex Strikers forum: post clips and photos, like and comment. Sign in with Discord." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://hrvsuliman.github.io/apex-strikers/assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
+  <link rel="stylesheet" href="css/site.css?v=202612061328" />
+  <script src="js/config.js?v=202612061328" defer></script>
+  <script src="js/core.js?v=202612061328" defer></script>
+  <script src="js/sfx.js?v=202612061328" defer></script>
+  <script src="js/supa.js?v=202612061328" defer></script>
+  <script src="js/forum.js?v=202612061328" defer></script>
+</head>
+<body data-page="forum">
+  <a class="sr" href="#main">Skip to content</a>
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="brand" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="74" height="40" decoding="async" /></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="./" data-nav="home">Home</a>
+        <a href="sneaks.html" data-nav="sneaks" data-sneaks>Sneaks</a>
+        <a href="forum.html" data-nav="forum">Forum</a>
+        <a href="wiki.html" data-nav="wiki">Wiki</a>
+        <a href="./#links" data-nav="links">Links</a>
+        <a href="apply.html" data-nav="apply">Apply</a>
+      </nav>
+      <a class="btn btn-sm btn-line head-dc" data-link="discord" data-icon="discord" href="#" target="_blank" rel="noopener"><span>Discord</span></a>
+      <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav" data-icon="menu"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="kicker ld" style="--d:1">The community</p>
+        <h1 class="display ld-title" style="--d:2">Forum</h1>
+        <p class="lead ld" style="--d:4">Post your clips, goals and photos, talk tactics and hang out. Sign in with Discord to join in.</p>
+      </div>
+    </section>
+
+    <section class="block" style="border-top: 0; padding-top: clamp(28px, 4vw, 44px)">
+      <div class="wrap forum-grid">
+        <div class="forum-main">
+          <div id="composer" class="ld" style="--d:5"></div>
+          <div class="toolbar forum-bar">
+            <div class="chips" id="tabs" role="tablist" aria-label="Sort posts"></div>
+          </div>
+          <button type="button" class="btn btn-sm btn-solid fresh" id="fresh" hidden><span data-icon="up"></span>New posts</button>
+          <div class="feed" id="feed" aria-live="polite"></div>
+          <button type="button" class="btn btn-line load-more" id="more" hidden>Load more</button>
+        </div>
+        <aside class="forum-side">
+          <div class="side-box" id="me"></div>
+          <div class="side-box">
+            <p class="kicker">House rules</p>
+            <ul class="rules">
+              <li>Be nice. No bullying, slurs or hate.</li>
+              <li>Nothing NSFW or gross.</li>
+              <li>No personal info, yours or anyone's.</li>
+              <li>No ads, scams or fake giveaways.</li>
+              <li>Leaks of other games stay off here.</li>
+            </ul>
+            <p class="muted small">Something wrong? Use Report on the post. Mods check every report.</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-in">
+      <div class="foot-brand">
+        <a class="brand brand-lg" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="111" height="60" loading="lazy" decoding="async" /></a>
+        <p>A Blue Lock game on Roblox, still in development.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <p class="kicker">Site</p>
+        <a href="./">Home</a>
+        <a href="sneaks.html" data-sneaks>Sneaks</a>
+        <a href="forum.html">Forum</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="apply.html">Apply</a>
+      </nav>
+      <nav class="foot-nav" id="footLinks" aria-label="Elsewhere" hidden>
+        <p class="kicker">Elsewhere</p>
+      </nav>
+      <div class="foot-nav" id="footOwner" aria-label="Owner" hidden>
+        <p class="kicker">Owner</p>
+      </div>
+    </div>
+    <div class="wrap foot-base"><span>&copy; <span id="year">2026</span> Apex Strikers</span><span>Not affiliated with Roblox Corporation</span></div>
+  </footer>
+</body>
+</html>

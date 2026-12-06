@@ -9,4 +9,7 @@ window.APEX_CONFIG = {
 
   // Used until data/site.json has a Discord link
   discord: "https://discord.gg/apexstrikers",
+
+  // Forum database (Supabase project URL + its public "anon" key, both safe to be public). Empty = "forum opens soon".
+  supabase: { url: "", anonKey: "" },
 };
