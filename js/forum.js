@@ -4,21 +4,30 @@
   const { $, $$, esc, icon, toast, copy } = window.Apex;
   const S = window.Supa;
   const sfx = (n) => window.Apex.sfx && window.Apex.sfx.play(n);
-  const composer = $("#composer"), feed = $("#feed"), side = $("#me"), tabs = $("#tabs"), more = $("#more"), fresh = $("#fresh");
+  // forum.html shows the feed; profile.html (data-view="profile") shows one player and their posts
+  const onProfile = document.body.dataset.view === "profile";
+  const composer = $("#composer"), feed = $("#feed"), side = $("#me"), tabs = $("#tabs"), more = $("#more"), fresh = $("#fresh"), topBox = $("#top"), prof = $("#profile");
 
   if (!S.ready) {
-    composer.innerHTML = `<div class="notice">${icon("lock")}<span><b style="color:var(--fg)">The forum opens soon.</b><br />Join the Discord in the meantime, that's where we post first.</span></div>`;
-    tabs.hidden = true;
+    const soon = `<div class="notice">${icon("lock")}<span><b style="color:var(--fg)">The forum opens soon.</b><br />Join the Discord in the meantime, that's where we post first.</span></div>`;
+    if (composer) composer.innerHTML = soon;
+    if (prof) prof.innerHTML = soon;
+    if (tabs) tabs.hidden = true;
     feed.hidden = true;
-    side.innerHTML = `<p class="muted">Until then, the Discord is the place to talk.</p><a class="btn btn-solid" data-link="discord" href="${esc(window.APEX_CONFIG.discord)}" target="_blank" rel="noopener">${icon("discord")}Join the Discord</a>`;
+    $$(".prof-posts-head").forEach((h) => (h.hidden = true));
+    if (side) side.innerHTML = `<p class="muted">Until then, the Discord is the place to talk.</p><a class="btn btn-solid" data-link="discord" href="${esc(window.APEX_CONFIG.discord)}" target="_blank" rel="noopener">${icon("discord")}Join the Discord</a>`;
     return;
   }
 
-  const WHO = "who:profiles!author(id,username,display_name,avatar_url,role,banned)"; // !author = the poster (not the people who liked it)
+  const RANK = "player:players(roblox_id,roblox_name,tier,division,points,stats)";
+  const WHO = `who:profiles!author(id,username,display_name,avatar_url,avatar,accent,role,banned,${RANK})`; // !author = the poster (not the people who liked it)
   const POST = `id,body,media,likes,comments,reports,hidden,created_at,author,${WHO}`;
+  const ME = `id,username,display_name,avatar_url,avatar,banner,bio,accent,setup_done,roblox_id,roblox_name,role,banned,created_at,${RANK}`;
   const PAGE = 15;
-  const single = Number(new URLSearchParams(location.search).get("p")) || 0;
+  const params = new URLSearchParams(location.search);
+  const single = onProfile ? 0 : Number(params.get("p")) || 0;
   let me = null, mode = "new", posts = [], liked = new Set(), cursor = null, done = false, busy = false, newest = 0;
+  let author = null; // the profile being viewed on profile.html
   const byId = new Map();
   const isMod = () => !!me && !me.banned && (me.role === "mod" || me.role === "admin");
   const isAdmin = () => !!me && !me.banned && me.role === "admin";
@@ -48,13 +57,30 @@
   };
   const linkify = (t) =>
     esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,!?;:)\]]/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 64 ? u.slice(0, 61) + "..." : u}</a>`);
-  const avatar = (u, cls = "") =>
-    u && u.avatar_url
-      ? `<img class="av ${cls}" src="${esc(u.avatar_url)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
-      : `<span class="av av-x ${cls}">${esc(((u && (u.display_name || u.username)) || "?").charAt(0).toUpperCase())}</span>`;
+  const picOf = (u) => (u && u.avatar ? S.fileUrl(u.avatar) : (u && u.avatar_url) || "");
+  const avatar = (u, cls = "") => {
+    const src = picOf(u);
+    const acc = (u && u.accent) || "";
+    return src
+      ? `<img class="av ${cls}" data-acc="${esc(acc)}" src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+      : `<span class="av av-x ${cls}" data-acc="${esc(acc)}">${esc(((u && (u.display_name || u.username)) || "?").charAt(0).toUpperCase())}</span>`;
+  };
   const roleTag = (u) => (u && u.role === "admin" ? `<span class="tag t-admin">Admin</span>` : u && u.role === "mod" ? `<span class="tag t-mod">Mod</span>` : "");
   const skelPosts = (n) => Array.from({ length: n }, () => `<div class="post skel" aria-hidden="true"><div class="post-head"><span class="av"></span><div class="who"><div class="bar w30"></div></div></div><div class="bar w60"></div><div class="bar w90"></div></div>`).join("");
   const nameOf = (u) => esc((u && (u.display_name || u.username)) || "Player");
+  const profUrl = (u) => `profile.html?u=${encodeURIComponent((u && u.username) || "")}`;
+
+  // In-game ladder rank (Bronze..Apex, I-III), synced from the game into "players"
+  const TIERS = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Apex"];
+  const ROMAN = ["", "I", "II", "III"];
+  const one = (x) => (Array.isArray(x) ? x[0] : x) || null;
+  const rankOf = (u) => {
+    const p = one(u && u.player);
+    return p && TIERS.includes(p.tier) ? p : null;
+  };
+  const rankLabel = (p) => (p ? `${p.tier}${p.tier !== "Apex" && p.division ? " " + ROMAN[p.division] : ""}` : "");
+  const rankBadge = (p, cls = "") =>
+    p ? `<img class="rk ${cls}" src="media/ranks/${p.tier.toLowerCase()}.webp" alt="${esc(rankLabel(p))}" title="${esc(rankLabel(p))}" width="22" height="22" decoding="async" />` : "";
 
   /* ---------- clip links: YouTube, TikTok, Streamable play inline after a click; Medal opens on Medal ---------- */
   const CLIPS = [
@@ -99,8 +125,8 @@
     const on = liked.has(p.id);
     return `<article class="post${p.hidden ? " is-hidden" : ""}" data-id="${p.id}">
       <header class="post-head">
-        ${avatar(u)}
-        <div class="who"><div class="nm"><b>${nameOf(u)}</b>${roleTag(u)}${u.banned ? `<span class="tag">Banned</span>` : ""}</div>
+        <a class="av-link" href="${profUrl(u)}" aria-label="${nameOf(u)}'s profile">${avatar(u)}</a>
+        <div class="who"><div class="nm"><a class="nm-link" href="${profUrl(u)}"><b>${nameOf(u)}</b></a>${rankBadge(rankOf(u))}${roleTag(u)}${u.banned ? `<span class="tag">Banned</span>` : ""}</div>
           <span class="kicker">@${esc(u.username || "")} · <a class="when" href="?p=${p.id}" title="${esc(new Date(p.created_at).toLocaleString())}">${esc(ago(p.created_at))}</a></span></div>
         ${me ? `<button type="button" class="ibtn more" data-act="menu" aria-label="More options">${icon("dots")}</button>` : ""}
       </header>
@@ -158,7 +184,7 @@
       feed.innerHTML = skelPosts(3);
     }
     try {
-      let q = `posts?select=${POST}&limit=${PAGE}`;
+      let q = `posts?select=${POST}&limit=${PAGE}${author ? `&author=eq.${author.id}` : ""}`;
       if (mode === "top") q += `&order=likes.desc,created_at.desc&offset=${posts.length}`;
       else q += `&order=created_at.desc,id.desc${cursor ? `&created_at=lt.${encodeURIComponent(cursor)}` : ""}`;
       const rows = (await S.db(q)) || [];
@@ -179,7 +205,10 @@
         posts.push(put(r));
         feed.insertAdjacentHTML("beforeend", postHtml(r));
       });
-      if (!posts.length && !single) feed.innerHTML = `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me ? "Be the first. Share a clip or say hi." : "Sign in with Discord and start it off."}</span></div>`;
+      if (!posts.length && !single)
+        feed.innerHTML = author
+          ? `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me && me.id === author.id ? `Your posts show up here. <a class="btn-text" href="forum.html">Go to the forum</a>` : "Nothing here yet."}</span></div>`
+          : `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me ? "Be the first. Share a clip or say hi." : "Sign in with Discord and start it off."}</span></div>`;
       if (rows.length) cursor = rows[rows.length - 1].created_at;
       if (mode === "new" && rows.length && !newest) newest = rows[0].id;
       done = rows.length < PAGE;
@@ -199,26 +228,50 @@
     const u = await S.user();
     if (!u) return;
     for (let i = 0; i < 3 && !me; i++) {
-      const rows = await S.db(`profiles?select=id,username,display_name,avatar_url,role,banned&id=eq.${u.id}`).catch(() => []);
+      const rows = await S.db(`profiles?select=${ME}&id=eq.${u.id}`).catch(() => []);
       me = rows && rows[0];
       if (!me) await new Promise((r) => setTimeout(r, 600)); // the profile is made right after the first login
     }
   };
 
   const renderSide = () => {
+    if (!side) return;
     side.innerHTML = me
-      ? `<div class="me-row">${avatar(me, "lg")}<div><b>${nameOf(me)}</b>${roleTag(me)}<span class="kicker">@${esc(me.username)}</span></div></div>
-         <button type="button" class="btn btn-sm btn-line" id="signOut">${icon("logout")}Sign out</button>`
+      ? `<a class="me-row" href="${profUrl(me)}">${avatar(me, "lg")}<div><b>${nameOf(me)}</b>${rankBadge(rankOf(me), "sm")}${roleTag(me)}<span class="kicker">@${esc(me.username)}</span></div></a>
+         <div class="me-btns">
+           <a class="btn btn-sm btn-line" href="${profUrl(me)}">${icon("user")}Profile</a>
+           <button type="button" class="btn btn-sm btn-line" data-edit-profile>${icon("edit")}Edit</button>
+         </div>
+         <button type="button" class="btn-text" id="signOut">${icon("logout")}Sign out</button>`
       : "";
     side.hidden = !me;
     const out = $("#signOut");
     if (out) out.onclick = async () => (await S.signOut(), location.reload());
   };
 
+  /* ---------- top players (in-game ladder) ---------- */
+  const loadTop = async () => {
+    if (!topBox) return;
+    try {
+      const rows = (await S.db(`players?select=roblox_id,roblox_name,tier,division,points,profile:profiles(username,display_name,avatar,avatar_url,accent)&tier=neq.&order=points.desc&limit=8`)) || [];
+      if (!rows.length) return;
+      topBox.innerHTML = `<p class="kicker">Top players</p><ol class="top-list">${rows
+        .map((r, i) => {
+          const p = one(r.profile);
+          const name = p ? nameOf(p) : esc(r.roblox_name || "Player");
+          const inner = `<span class="n">${String(i + 1).padStart(2, "0")}</span>${rankBadge(r)}<span class="t-name">${name}</span><span class="t-lp">${r.points} LP</span>`;
+          return `<li>${p ? `<a href="${profUrl(p)}">${inner}</a>` : `<span>${inner}</span>`}</li>`;
+        })
+        .join("")}</ol><p class="muted small">From the in-game ladder. Link your Roblox account on your profile to show your rank here.</p>`;
+      topBox.hidden = false;
+    } catch (e) {}
+  };
+
   /* ---------- the composer ---------- */
   let files = []; // { file, kind, url }
   const MAX_VIDEO = 25 * 1048576, MAX_GIF = 8 * 1048576;
   const renderComposer = () => {
+    if (!composer) return;
     if (!me) {
       composer.innerHTML = `<div class="signin-box"><div><b>Join the conversation</b><p class="muted">Sign in with Discord to post clips and photos, like and comment. We get your Discord name, picture and email. Only your name and picture are shown.</p></div>
         <button type="button" class="btn btn-solid" data-signin>${icon("discord")}Sign in with Discord</button></div>`;
@@ -366,8 +419,8 @@
     const u = c.who || {};
     const mine = me && c.author === me.id;
     return `<div class="cm${c.hidden ? " is-hidden" : ""}" data-cid="${c.id}">
-      ${avatar(u, "sm")}
-      <div class="cm-main"><div class="nm"><b>${nameOf(u)}</b>${roleTag(u)}<span class="kicker">${esc(ago(c.created_at))}</span></div>
+      <a class="av-link" href="${profUrl(u)}" aria-label="${nameOf(u)}'s profile">${avatar(u, "sm")}</a>
+      <div class="cm-main"><div class="nm"><a class="nm-link" href="${profUrl(u)}"><b>${nameOf(u)}</b></a>${rankBadge(rankOf(u), "sm")}${roleTag(u)}<span class="kicker">${esc(ago(c.created_at))}</span></div>
         <div class="cm-body">${linkify(c.body)}</div>
         ${me ? `<div class="cm-acts">${!mine ? `<button type="button" class="btn-text" data-act="report-c">${icon("flag")}Report</button>` : ""}${mine || isMod() ? `<button type="button" class="btn-text" data-act="delete-c">${icon("trash")}Delete</button>` : ""}${isMod() && !mine && !(u.role === "admin") ? `<button type="button" class="btn-text" data-act="ban-c" data-uid="${esc(c.author)}">${icon("ban")}Ban</button>` : ""}</div>` : ""}
       </div>
@@ -550,8 +603,18 @@
       if (isMod()) items.push(["hide", p.hidden ? "Show again" : "Hide", "eyeoff"]);
       if (mine || isMod()) items.push(["delete", "Delete", "trash", true]);
       if (isMod() && !mine && u.role !== "admin") items.push(u.banned ? ["unban", `Unban @${u.username}`, "ban"] : ["ban", `Ban @${u.username}`, "ban", true]);
+      if (isMod() && !mine && u.role !== "admin") items.push(["reset", "Reset name, picture, bio", "refresh"]);
       if (isAdmin() && !mine && u.role !== "admin") items.push(u.role === "mod" ? ["unmod", "Remove mod", "user"] : ["mod", "Make mod", "user"]);
       const pick = await openMenu(b, items);
+      if (pick === "reset") {
+        if (!confirm(`Reset @${u.username}'s name, picture, banner and bio?`)) return;
+        try {
+          await S.rpc("reset_profile", { target: p.author });
+          Object.assign(u, { display_name: u.username, avatar: "" });
+          [...byId.values()].filter((x) => x.author === p.author).forEach((x) => rerender(x.id));
+          toast("Profile reset");
+        } catch (err) { toast(friendly(err)); }
+      }
       if (pick === "report") report(b, { post_id: id });
       if (pick === "delete") deletePost(p);
       if (pick === "hide") {
@@ -654,13 +717,312 @@
     }
   });
 
+  /* ---------- edit profile (also the first-time setup) ---------- */
+  const ACCENTS = { "": "#3a3a3a", blue: "#a9d6ff", pink: "#ffb9d8", green: "#b6f0c9", purple: "#cdbdff", yellow: "#ffe7a3", orange: "#ffc9a3", red: "#ffb3b3", white: "#ffffff" };
+  const BANNERS = [["flowers", "Flowers"], ["makima", "Makima"], ["megumi", "Megumi"], ["denji-reze", "Denji and Reze"], ["isagi", "Isagi"], ["nagi", "Nagi"], ["bob", "Bob"]];
+  const bannerUrl = (b) => (!b ? "" : b.startsWith("preset:") ? `media/banners/${b.slice(7).replace(/[^a-z0-9-]/g, "")}.webp` : S.fileUrl(b));
+  const MAX_GIF_PIC = 4 * 1048576, MAX_GIF_BANNER = 8 * 1048576;
+  // GIFs go up as they are so they keep moving (the page crops them to fit); other pictures are cut to shape and turned into WebP
+  const prepImage = async (file, w, h, maxGif) => {
+    if (file.type === "image/gif") {
+      if (file.size > maxGif) throw new Error(`GIFs can be ${maxGif / 1048576} MB at most`);
+      return file;
+    }
+    return cropTo(file, w, h);
+  };
+  const extOf = (blob) => (blob.type === "image/gif" ? "gif" : "webp");
+  // Center-crop a picked image to the given shape and turn it into WebP
+  const cropTo = async (file, w, h) => {
+    const bmp = await createImageBitmap(file);
+    const s = Math.max(w / bmp.width, h / bmp.height);
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    c.getContext("2d").drawImage(bmp, (w - bmp.width * s) / 2, (h - bmp.height * s) / 2, bmp.width * s, bmp.height * s);
+    return new Promise((ok) => c.toBlob(ok, "image/webp", 0.85));
+  };
+
+  const openEditor = (first) => {
+    if (!me || me.banned || $(".modal")) return;
+    const d = { display_name: me.display_name || me.username, avatar: me.avatar || "", banner: me.banner || "", accent: me.accent || "", bio: me.bio || "" };
+    let picBlob = null, bannerBlob = null, picUrl = "", bannerBlobUrl = "";
+    const m = document.createElement("div");
+    m.className = "modal";
+    m.setAttribute("role", "dialog");
+    m.setAttribute("aria-modal", "true");
+    m.setAttribute("aria-label", first ? "Set up your profile" : "Edit profile");
+    m.innerHTML = `<form class="sheet" novalidate>
+      <header class="sheet-head">
+        <div><p class="kicker">${first ? "Welcome to the forum" : "Your profile"}</p><h2 class="display">${first ? "Make it yours" : "Edit profile"}</h2></div>
+        <button type="button" class="ibtn" data-x aria-label="Close">${icon("close")}</button>
+      </header>
+      <div class="sheet-body">
+        <div class="pv" id="pv"></div>
+        <div class="field"><label class="f-label" for="eName">Name</label><input class="inp" id="eName" maxlength="32" autocomplete="off" /><p class="f-hint">Shown on your posts. Your @${esc(me.username)} stays the same.</p></div>
+        <div class="field"><span class="f-label">Picture</span>
+          <div class="opts" id="ePic">
+            <label class="opt"><input type="radio" name="pic" value="discord" /><span>Discord picture</span></label>
+            <label class="opt"><input type="radio" name="pic" value="own" /><span>${icon("upload")}Upload my own</span></label>
+            <input type="file" id="ePicFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+          </div>
+          <p class="f-hint">PNG, JPG or GIF. GIFs stay animated (up to 4 MB).</p>
+        </div>
+        <div class="field"><span class="f-label">Banner</span>
+          <div class="ban-pick" id="eBan">
+            <button type="button" class="ban-tile none" data-ban="">None</button>
+            ${BANNERS.map(([k, t]) => `<button type="button" class="ban-tile" data-ban="preset:${k}" aria-label="${t}"><img src="media/banners/${k}.webp" alt="" loading="lazy" /></button>`).join("")}
+            <button type="button" class="ban-tile up" data-ban="upload">${icon("upload")}Upload</button>
+            <input type="file" id="eBanFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+          </div>
+          <p class="f-hint">Or upload your own: PNG, JPG or an animated GIF (up to 8 MB). Wide pictures look best.</p>
+        </div>
+        <div class="field"><span class="f-label">Color</span>
+          <div class="swatches" id="eAcc">${Object.entries(ACCENTS).map(([k, c]) => `<button type="button" class="sw" data-acc-pick="${k}" style="--c:${c}" aria-label="${k || "No color"}"></button>`).join("")}</div>
+        </div>
+        <div class="field"><label class="f-label" for="eBio">Bio</label><textarea class="inp" id="eBio" maxlength="300" rows="3" placeholder="Main style, favorite move, best goal..."></textarea><div class="f-foot"><span class="f-count" id="eBioN"></span></div></div>
+      </div>
+      <footer class="sheet-foot">
+        <button type="button" class="btn btn-line" data-x>${first ? "Skip for now" : "Cancel"}</button>
+        <button type="submit" class="btn btn-solid" id="eSave">${icon("check")}<span>Save</span></button>
+      </footer>
+    </form>`;
+    const q = (s) => m.querySelector(s);
+    const paint = () => {
+      const pic = picUrl || (d.avatar ? S.fileUrl(d.avatar) : me.avatar_url);
+      const ban = bannerBlobUrl || bannerUrl(d.banner);
+      q("#pv").innerHTML = `<div class="pv-ban" data-acc="${esc(d.accent)}" data-up="ban" title="Upload a banner">${ban ? `<img src="${esc(ban)}" alt="" />` : ""}</div>
+        <div class="pv-row"><span class="pv-pic" data-up="pic" title="Upload a picture">${pic ? `<img class="av xl" data-acc="${esc(d.accent)}" src="${esc(pic)}" alt="" referrerpolicy="no-referrer" />` : `<span class="av av-x xl" data-acc="${esc(d.accent)}">${esc((d.display_name || "?").charAt(0).toUpperCase())}</span>`}</span>
+        <div><b class="display">${esc(d.display_name || me.username)}</b><span class="kicker">@${esc(me.username)}</span></div></div>`;
+      m.querySelectorAll("[data-ban]").forEach((b) => b.classList.toggle("on", b.dataset.ban === (bannerBlob || (d.banner && !d.banner.startsWith("preset:")) ? "upload" : d.banner)));
+      m.querySelectorAll("[data-acc-pick]").forEach((b) => b.classList.toggle("on", b.dataset.accPick === d.accent));
+      m.querySelector(`[name=pic][value=${picBlob || d.avatar ? "own" : "discord"}]`).checked = true;
+      q("#eBioN").textContent = `${d.bio.length} / 300`;
+    };
+    q("#pv").addEventListener("click", (e) => {
+      const up = e.target.closest("[data-up]");
+      if (up) q(up.dataset.up === "pic" ? "#ePicFile" : "#eBanFile").click();
+    });
+    q("#eName").value = d.display_name;
+    q("#eBio").value = d.bio;
+    q("#eName").addEventListener("input", (e) => ((d.display_name = e.target.value), paint()));
+    q("#eBio").addEventListener("input", (e) => ((d.bio = e.target.value), (q("#eBioN").textContent = `${d.bio.length} / 300`)));
+    q("#ePic").addEventListener("change", (e) => {
+      if (e.target.name !== "pic") return;
+      if (e.target.value === "discord") (picBlob = null), (d.avatar = ""), paint();
+      else q("#ePicFile").click();
+    });
+    q("#ePicFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return paint();
+      try {
+        picBlob = await prepImage(f, 400, 400, MAX_GIF_PIC);
+        picUrl = URL.createObjectURL(picBlob);
+      } catch (err) { picBlob = null; toast(/GIFs/.test(err.message) ? err.message : "Couldn't read that picture"); }
+      paint();
+    });
+    q("#eBan").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ban]");
+      if (!b) return;
+      if (b.dataset.ban === "upload") return q("#eBanFile").click();
+      bannerBlob = null;
+      bannerBlobUrl = "";
+      d.banner = b.dataset.ban;
+      paint();
+    });
+    q("#eBanFile").addEventListener("change", async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        bannerBlob = await prepImage(f, 1500, 500, MAX_GIF_BANNER);
+        bannerBlobUrl = URL.createObjectURL(bannerBlob);
+      } catch (err) { bannerBlob = null; toast(/GIFs/.test(err.message) ? err.message : "Couldn't read that picture"); }
+      paint();
+    });
+    q("#eAcc").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-acc-pick]");
+      if (b) (d.accent = b.dataset.accPick), paint();
+    });
+    const close = async (skip) => {
+      if (first && skip && !me.setup_done) S.db(`profiles?id=eq.${me.id}`, { method: "PATCH", body: { setup_done: true } }).catch(() => {});
+      me.setup_done = true;
+      m.classList.remove("in");
+      setTimeout(() => m.remove(), 200);
+      document.documentElement.style.overflow = "";
+      removeEventListener("keydown", key);
+    };
+    const key = (e) => e.key === "Escape" && close(true);
+    m.addEventListener("click", (e) => (e.target === m || e.target.closest("[data-x]")) && close(true));
+    q("form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = q("#eSave");
+      btn.classList.add("is-busy");
+      const old = [me.avatar, me.banner].filter((x) => x && !x.startsWith("preset:"));
+      try {
+        if (picBlob) d.avatar = await S.upload(`${me.id}/avatar-${rid()}.${extOf(picBlob)}`, picBlob);
+        if (bannerBlob) d.banner = await S.upload(`${me.id}/banner-${rid()}.${extOf(bannerBlob)}`, bannerBlob);
+        const body = { display_name: d.display_name.trim() || me.username, avatar: d.avatar, banner: d.banner, accent: d.accent, bio: d.bio.trim(), setup_done: true };
+        const rows = await S.db(`profiles?id=eq.${me.id}&select=${ME}`, { method: "PATCH", body, prefer: "return=representation" });
+        S.removeFiles(old.filter((x) => x !== d.avatar && x !== d.banner));
+        Object.assign(me, (rows && rows[0]) || body);
+        sfx("success");
+        toast("Profile saved");
+        close(false);
+        renderSide();
+        renderComposer();
+        if (author && author.id === me.id) (author = { ...author, ...me }), renderProfile();
+        [...byId.values()].filter((p) => p.author === me.id).forEach((p) => (Object.assign(p.who, { display_name: me.display_name, avatar: me.avatar, accent: me.accent }), rerender(p.id)));
+      } catch (err) {
+        sfx("error");
+        toast(friendly(err));
+      }
+      btn.classList.remove("is-busy");
+    });
+    paint();
+    document.body.append(m);
+    document.documentElement.style.overflow = "hidden";
+    addEventListener("keydown", key);
+    requestAnimationFrame(() => m.classList.add("in"));
+    sfx("open");
+  };
+  document.addEventListener("click", (e) => e.target.closest("[data-edit-profile]") && openEditor(false));
+
+  /* ---------- profile page ---------- */
+  const STAT_NAMES = { wins: "Wins", goals: "Goals", assists: "Assists", mvps: "MVPs", matches: "Matches", saves: "Saves", streak: "Best streak" };
+  let linkTimer = null;
+  const forumStats = (fs) => `<div><b>${fs ? fs.posts : "-"}</b><span class="kicker">Posts</span></div><div><b>${fs ? fs.likes : "-"}</b><span class="kicker">Likes got</span></div>`;
+  const renderProfile = (stats) => {
+    if (!prof || !author) return;
+    const u = author;
+    const mine = me && me.id === u.id;
+    const r = rankOf(u);
+    const pl = one(u.player);
+    const ban = bannerUrl(u.banner);
+    const st = (pl && pl.stats) || {};
+    const statRows = Object.keys(STAT_NAMES).filter((k) => typeof st[k] === "number");
+    if (stats) prof._stats = stats;
+    const fs = prof._stats;
+    prof.innerHTML = `<section class="prof">
+        <div class="prof-banner" data-acc="${esc(u.accent || "")}">${ban ? `<img src="${esc(ban)}" alt="" decoding="async" />` : ""}</div>
+        <div class="prof-row">
+          ${avatar(u, "xl")}
+          <div class="prof-name">
+            <h1 class="display">${nameOf(u)}</h1>
+            <div class="nm"><span class="kicker">@${esc(u.username)}</span>${roleTag(u)}${u.banned ? `<span class="tag">Banned</span>` : ""}<span class="kicker">Joined ${esc(new Date(u.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }))}</span></div>
+          </div>
+          <div class="prof-acts">
+            ${mine ? `<button type="button" class="btn btn-sm btn-solid" data-edit-profile>${icon("edit")}Edit profile</button>` : ""}
+            <button type="button" class="btn btn-sm btn-line" id="profShare">${icon("link")}Share</button>
+          </div>
+        </div>
+        ${u.bio ? `<p class="prof-bio">${linkify(u.bio)}</p>` : mine ? `<p class="prof-bio muted">No bio yet. <button type="button" class="btn-text" data-edit-profile>Add one</button></p>` : ""}
+      </section>
+      <div class="prof-cards">
+        <div class="pcard rank-card" ${r ? `data-tier="${r.tier.toLowerCase()}"` : ""}>
+          <p class="kicker">In-game rank</p>
+          ${
+            r
+              ? `<div class="rank-main">${rankBadge(r, "xl")}<div><b class="display">${esc(rankLabel(r))}</b><span class="kicker">${r.points} LP</span></div></div>
+                 ${statRows.length ? `<div class="stat-grid">${statRows.map((k) => `<div><b>${st[k]}</b><span class="kicker">${STAT_NAMES[k]}</span></div>`).join("")}</div>` : ""}`
+              : u.roblox_id
+                ? `<p class="muted">Linked to Roblox. Play a ranked match and the rank shows up here.</p>`
+                : mine
+                  ? `<div id="linkBox"><p class="muted">Link your Roblox account to show your rank, LP and stats from the game.</p><button type="button" class="btn btn-sm btn-solid" id="linkGo">${icon("roblox")}Link Roblox</button></div>`
+                  : `<p class="muted">Hasn't linked a Roblox account yet.</p>`
+          }
+          ${u.roblox_id ? `<div class="rank-foot"><a class="btn-text" href="https://www.roblox.com/users/${Number(u.roblox_id)}/profile" target="_blank" rel="noopener">${icon("roblox")}${esc(u.roblox_name || "Roblox profile")}</a>${mine ? `<button type="button" class="btn-text" id="unlink">Unlink</button>` : ""}</div>` : ""}
+        </div>
+        <div class="pcard">
+          <p class="kicker">On the forum</p>
+          <div class="stat-grid" id="fStats">${forumStats(fs)}</div>
+        </div>
+      </div>`;
+    $("#profShare").onclick = () => copy(location.origin + location.pathname + "?u=" + encodeURIComponent(u.username), "Link copied");
+    const go = $("#linkGo");
+    if (go) go.onclick = () => startLink(go);
+    const un = $("#unlink");
+    if (un)
+      un.onclick = async () => {
+        if (!confirm("Unlink your Roblox account? Your rank stops showing.")) return;
+        try {
+          await S.rpc("unlink_roblox");
+          Object.assign(author, { roblox_id: null, roblox_name: "", player: null });
+          Object.assign(me, { roblox_id: null, roblox_name: "", player: null });
+          renderProfile();
+        } catch (e) { toast(friendly(e)); }
+      };
+  };
+  // Link: the site makes a code, the player types /link CODE in game, the game confirms it
+  const startLink = async (btn) => {
+    btn.classList.add("is-busy");
+    try {
+      const code = await S.rpc("new_link_code");
+      $("#linkBox").innerHTML = `<p class="muted">Join Apex Strikers on Roblox and type this in the chat:</p>
+        <div class="code-box"><b>/link ${esc(code)}</b><button type="button" id="linkCopy">${icon("copy")}Copy</button></div>
+        <p class="kicker link-wait">Waiting for the game... the code works for 10 minutes</p>`;
+      $("#linkCopy").onclick = () => copy(`/link ${code}`, "Copied");
+      clearInterval(linkTimer);
+      const until = Date.now() + 600000;
+      linkTimer = setInterval(async () => {
+        if (Date.now() > until) {
+          clearInterval(linkTimer);
+          $(".link-wait") && ($(".link-wait").textContent = "The code ran out. Refresh the page for a new one.");
+          return;
+        }
+        const rows = await S.db(`profiles?select=${ME}&id=eq.${me.id}`).catch(() => null);
+        if (rows && rows[0] && rows[0].roblox_id) {
+          clearInterval(linkTimer);
+          Object.assign(me, rows[0]);
+          author = { ...author, ...rows[0] };
+          renderProfile();
+          sfx("success");
+          toast(`Linked to ${rows[0].roblox_name || "Roblox"}`);
+        }
+      }, 4000);
+    } catch (e) {
+      btn.classList.remove("is-busy");
+      toast(friendly(e));
+    }
+  };
+  const loadProfile = async () => {
+    let name = (params.get("u") || "").trim().replace(/^@/, "");
+    if (!name && me) {
+      history.replaceState(null, "", "?u=" + encodeURIComponent(me.username));
+      name = me.username;
+    }
+    if (!name) {
+      prof.innerHTML = `<div class="signin-box"><div><b>Your profile</b><p class="muted">Sign in with Discord to set up your profile: picture, banner, bio and your in-game rank.</p></div><button type="button" class="btn btn-solid" data-signin>${icon("discord")}Sign in with Discord</button></div>`;
+      feed.hidden = true;
+      $$(".prof-posts-head").forEach((h) => (h.hidden = true));
+      return false;
+    }
+    const rows = await S.db(`profiles?select=id,username,display_name,avatar_url,avatar,banner,bio,accent,role,banned,created_at,roblox_id,roblox_name,${RANK}&username=eq.${encodeURIComponent(name)}`).catch(() => []);
+    author = rows && rows[0];
+    if (!author) {
+      prof.innerHTML = `<div class="empty">${icon("user")}<b>No player called @${esc(name)}</b><span><a class="btn-text" href="forum.html">Back to the forum</a></span></div>`;
+      feed.hidden = true;
+      $$(".prof-posts-head").forEach((h) => (h.hidden = true));
+      return false;
+    }
+    document.title = `${author.display_name || author.username} · Apex Strikers`;
+    renderProfile();
+    S.db(`posts?select=likes&author=eq.${author.id}&limit=1000`)
+      .then((ps) => {
+        prof._stats = { posts: (ps || []).length, likes: (ps || []).reduce((a, p) => a + (p.likes || 0), 0) };
+        const g = $("#fStats");
+        if (g) g.innerHTML = forumStats(prof._stats);
+      })
+      .catch(() => {});
+    return true;
+  };
+
   /* ---------- tabs, new-post check, sign in ---------- */
   const renderTabs = () => {
+    if (!tabs) return;
     tabs.innerHTML = `<button type="button" class="chip${mode === "new" ? " on" : ""}" data-mode="new">New</button><button type="button" class="chip${mode === "top" ? " on" : ""}" data-mode="top">Top</button>${
       isMod() ? `<button type="button" class="chip${mode === "reports" ? " on" : ""}" data-mode="reports" id="tabReports">${icon("flag")}Reports<sup></sup></button>` : ""
     }`;
   };
-  tabs.addEventListener("click", (e) => {
+  tabs?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-mode]");
     if (!b || b.dataset.mode === mode) return;
     mode = b.dataset.mode;
@@ -669,14 +1031,14 @@
     mode === "reports" ? loadReports() : loadFeed(true);
   });
   document.addEventListener("click", (e) => e.target.closest("[data-signin]") && S.signIn());
-  setInterval(async () => {
+  if (fresh) setInterval(async () => {
     if (mode !== "new" || document.hidden || !newest) return;
     try {
       const r = await S.db("posts?select=id&order=id.desc&limit=1");
       if (r && r[0] && r[0].id > newest) fresh.hidden = false;
     } catch (e) {}
   }, 60000);
-  fresh.addEventListener("click", () => ((fresh.hidden = true), (newest = 0), loadFeed(true), scrollTo({ top: 0, behavior: "smooth" })));
+  fresh?.addEventListener("click", () => ((fresh.hidden = true), (newest = 0), loadFeed(true), scrollTo({ top: 0, behavior: "smooth" })));
 
   (async () => {
     if (S.loginError) toast(`Discord login didn't work: ${S.loginError}`);
@@ -686,7 +1048,13 @@
     renderComposer();
     renderSide();
     renderTabs();
-    loadFeed(true);
-    if (isMod()) S.db("reports?select=id&resolved=eq.false&limit=500").then((r) => $("#tabReports sup") && ($("#tabReports sup").textContent = (r || []).length || "")).catch(() => {});
+    loadTop();
+    if (onProfile) {
+      if (await loadProfile()) loadFeed(true);
+    } else {
+      loadFeed(true);
+    }
+    if (me && !me.banned && !me.setup_done) openEditor(true);
+    if (isMod() && tabs) S.db("reports?select=id&resolved=eq.false&limit=500").then((r) => $("#tabReports sup") && ($("#tabReports sup").textContent = (r || []).length || "")).catch(() => {});
   })();
 })();
