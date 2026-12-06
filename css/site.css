@@ -1114,3 +1114,53 @@ a.me-row:hover { opacity: 0.85; }
 .sw:hover { transform: scale(1.08); }
 .sw.on { outline: 2px solid var(--fg); outline-offset: 3px; }
 .opt span .i { width: 14px; height: 14px; }
+
+/* ── Header account button ────────────────────────── */
+.acct { position: relative; flex: none; margin-left: -20px; display: flex; align-items: center; }
+.acct-btn { display: block; line-height: 0; -webkit-tap-highlight-color: transparent; }
+.av.acct-av { width: 36px; height: 36px; font-size: 14px; transition: border-color 0.15s, transform 0.2s var(--out); }
+.acct-btn:hover .acct-av, .acct-btn[aria-expanded="true"] .acct-av { border-color: var(--fg); }
+.acct-btn:active .acct-av { transform: scale(0.94); }
+.acct .skel { background: var(--bg-2); border-color: var(--line); }
+.acct-in .i { width: 14px; height: 14px; }
+.acct-menu { position: absolute; right: 0; top: calc(100% + 12px); width: 270px; background: var(--bg); border: 1px solid var(--line-2); box-shadow: 0 18px 44px rgba(0, 0, 0, 0.7); display: flex; flex-direction: column; z-index: 60; opacity: 0; transform: translateY(-6px); transition: opacity 0.18s, transform 0.28s var(--out); }
+.acct-menu.in { opacity: 1; transform: none; }
+.acct-menu > a, .acct-menu > button { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 16px; font-size: 14px; color: var(--fg-2); border-top: 1px solid var(--line); text-align: left; width: 100%; transition: background-color 0.12s, color 0.12s; }
+.acct-menu > a:hover, .acct-menu > button:hover, .acct-menu > a:focus-visible, .acct-menu > button:focus-visible { background: var(--fg); color: var(--bg); outline: none; }
+.acct-menu .i { width: 16px; height: 16px; flex: none; }
+.acct-menu > .acct-me { padding: 16px; border-top: 0; align-items: center; }
+.acct-me > span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.acct-me b { font-weight: 650; color: var(--fg); font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-me:hover b, .acct-me:hover .kicker { color: inherit; }
+.acct-rank { display: inline-flex; align-items: center; gap: 6px; }
+.acct-menu > .acct-out { color: var(--mute); }
+@media (max-width: 760px) {
+  .acct { margin-left: 0; }
+  .av.acct-av { width: 40px; height: 40px; }
+  .acct-in { padding: 0 10px; --h: 40px; }
+  .acct-in span { display: none; }
+  .acct-menu { position: fixed; right: var(--pad); top: calc(var(--head) + 8px); width: min(300px, calc(100vw - 2 * var(--pad))); }
+}
+
+/* settings */
+.set-list { border: 1px solid var(--line); display: flex; flex-direction: column; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border-top: 1px solid var(--line); text-align: left; width: 100%; cursor: pointer; transition: background-color 0.12s; }
+.set-row:first-child { border-top: 0; }
+.set-row:hover { background: var(--bg-1); }
+.set-row > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.set-row b { font-weight: 650; font-size: 15px; }
+.set-row .muted { font-size: 13px; }
+.set-row > .i { width: 16px; height: 16px; color: var(--mute); flex: none; }
+.switch { appearance: none; -webkit-appearance: none; margin: 0; width: 44px; height: 24px; border: 1px solid var(--line-2); background: var(--bg-2); position: relative; flex: none; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--mute); transition: transform 0.22s var(--out), background-color 0.15s; }
+.switch:checked { background: var(--fg); border-color: var(--fg); }
+.switch:checked::after { transform: translateX(20px); background: var(--bg); }
+.switch:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+/* "Calm motion" setting: no page animations, everything shows at once */
+html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
+html.calm .rv, html.calm .rv-wipe, html.calm .ld, html.calm .ld-title, html.calm .ld-logo, html.calm .ld-wipe { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
+html.calm.js .rv-title { color: inherit !important; }
+html.calm .rv-title::after { display: none !important; }
+html.calm .ka-in { clip-path: none !important; }
+html.calm .ka-in img, html.calm .post, html.calm .prof-banner img { transform: none !important; filter: none !important; }

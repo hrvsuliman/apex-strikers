@@ -48,6 +48,7 @@
     chat: '<path d="M4 4h16v12H9l-5 4z"/>',
     ban: '<path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.6 5.6l12.8 12.8"/>',
     eyeoff: '<path d="M2 12s4-7 10-7c2 0 3.7.8 5.1 1.8M22 12s-4 7-10 7c-2 0-3.7-.8-5.1-1.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
+    sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><path d="M15 4v4M9 10v4M17 16v4"/>',
     dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
   };
   const FILL = {

@@ -866,6 +866,7 @@
         Object.assign(me, (rows && rows[0]) || body);
         sfx("success");
         toast("Profile saved");
+        document.dispatchEvent(new CustomEvent("apex:me", { detail: { display_name: me.display_name, avatar: me.avatar, accent: me.accent } }));
         close(false);
         renderSide();
         renderComposer();
@@ -884,7 +885,12 @@
     requestAnimationFrame(() => m.classList.add("in"));
     sfx("open");
   };
-  document.addEventListener("click", (e) => e.target.closest("[data-edit-profile]") && openEditor(false));
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-edit-profile]");
+    if (!t || !me) return;
+    e.preventDefault();
+    openEditor(false);
+  });
 
   /* ---------- profile page ---------- */
   const STAT_NAMES = { wins: "Wins", goals: "Goals", assists: "Assists", mvps: "MVPs", matches: "Matches", saves: "Saves", streak: "Best streak" };
@@ -1040,6 +1046,24 @@
   }, 60000);
   fresh?.addEventListener("click", () => ((fresh.hidden = true), (newest = 0), loadFeed(true), scrollTo({ top: 0, behavior: "smooth" })));
 
+  // "New post" from the header menu: jump to the composer (or the sign-in box)
+  const goCompose = () => {
+    if (!composer) return (location.href = "forum.html?compose=1");
+    composer.scrollIntoView({ behavior: "smooth", block: "center" });
+    const t = $("#cbody");
+    if (t) setTimeout(() => t.focus({ preventScroll: true }), 350);
+  };
+  document.addEventListener("apex:forum", (e) => {
+    if (e.detail === "compose") goCompose();
+    if (e.detail === "reports" && isMod() && tabs && mode !== "reports") {
+      mode = "reports";
+      renderTabs();
+      if (fresh) fresh.hidden = true;
+      loadReports();
+      tabs.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
   (async () => {
     if (S.loginError) toast(`Discord login didn't work: ${S.loginError}`);
     renderComposer();
@@ -1051,10 +1075,22 @@
     loadTop();
     if (onProfile) {
       if (await loadProfile()) loadFeed(true);
+    } else if (params.get("tab") === "reports" && isMod()) {
+      mode = "reports";
+      renderTabs();
+      loadReports();
     } else {
       loadFeed(true);
     }
+    // links from the header account menu: ?compose=1, ?tab=reports, profile ?edit=1
+    if (params.get("compose")) goCompose();
     if (me && !me.banned && !me.setup_done) openEditor(true);
+    else if (params.get("edit") && onProfile && me && author && author.id === me.id) openEditor(false);
+    if (params.get("compose") || params.get("tab") || params.get("edit")) {
+      const keep = new URLSearchParams(location.search);
+      ["compose", "tab", "edit"].forEach((k) => keep.delete(k));
+      history.replaceState(null, "", location.pathname + (keep.toString() ? "?" + keep : ""));
+    }
     if (isMod() && tabs) S.db("reports?select=id&resolved=eq.false&limit=500").then((r) => $("#tabReports sup") && ($("#tabReports sup").textContent = (r || []).length || "")).catch(() => {});
   })();
 })();
