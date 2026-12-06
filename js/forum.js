@@ -26,7 +26,7 @@
   const PAGE = 15;
   const params = new URLSearchParams(location.search);
   const single = onProfile ? 0 : Number(params.get("p")) || 0;
-  let me = null, mode = "new", posts = [], votes = new Map(), cursor = null, done = false, busy = false, newest = 0;
+  let me = null, mode = "new", posts = [], votes = new Map(), pollCounts = new Map(), myPoll = new Map(), cursor = null, done = false, busy = false, newest = 0;
   let author = null; // the profile being viewed on profile.html
   const byId = new Map();
   const isMod = () => !!me && !me.banned && ["mod", "admin", "owner"].includes(me.role);
@@ -50,6 +50,7 @@
     not_allowed: "You can't do that.",
     bad_username: "Usernames are 3 to 20 characters: a-z, 0-9, _ and . only.",
     name_taken: "That username is taken. Try another one.",
+    bad_poll: "A poll needs a question in the text box and 2 to 6 answers.",
   };
   const friendly = (e) => {
     const m = String((e && e.message) || "");
@@ -106,8 +107,48 @@
   };
   const clipOf = (x) => CLIPS.find((c) => c.site === x.site) || {};
 
+  const pollOf = (p) => (Array.isArray(p.media) ? p.media : []).find((x) => x && x.type === "poll") || null;
+  // Poll: vote by clicking an answer; after voting (or when signed out) the bars show the results
+  const pollHtml = (p) => {
+    const poll = pollOf(p);
+    if (!poll) return "";
+    const counts = pollCounts.get(p.id) || [];
+    const total = counts.reduce((a, n) => a + (n || 0), 0);
+    const mine = myPoll.has(p.id) ? myPoll.get(p.id) : -1;
+    const showResults = mine !== -1 || !me;
+    return `<div class="poll${showResults ? " voted" : ""}">${poll.options
+      .map((o, i) => {
+        const n = counts[i] || 0;
+        const pct = total ? Math.round((n / total) * 100) : 0;
+        return `<button type="button" class="poll-opt${i === mine ? " mine" : ""}" data-act="poll" data-c="${i}" aria-pressed="${i === mine}"${!me ? " disabled" : ""}>
+          <span class="poll-bar" style="width:${showResults ? pct : 0}%"></span>
+          <span class="poll-label">${i === mine ? icon("check") : ""}${esc(o)}</span>
+          ${showResults ? `<span class="poll-pct">${pct}%</span>` : ""}
+        </button>`;
+      })
+      .join("")}<p class="kicker poll-foot">${total} vote${total === 1 ? "" : "s"}${mine !== -1 ? " · tap another answer to change your vote" : me ? " · tap an answer to vote" : " · sign in to vote"}</p></div>`;
+  };
+  const paintPoll = (id) => {
+    const el = feed.querySelector(`.post[data-id="${id}"] .poll`);
+    const p = byId.get(id);
+    if (el && p) el.outerHTML = pollHtml(p);
+  };
+  const loadPolls = async (rows) => {
+    const ids = rows.filter((r) => pollOf(r)).map((r) => r.id);
+    if (!ids.length) return;
+    try {
+      const counts = (await S.rpc("poll_counts", { ids })) || [];
+      ids.forEach((id) => pollCounts.set(id, []));
+      counts.forEach((c) => (pollCounts.get(c.post_id)[c.choice] = Number(c.votes)));
+      if (me) {
+        const mine = (await S.db(`poll_votes?select=post_id,choice&user_id=eq.${me.id}&post_id=in.(${ids.join(",")})`)) || [];
+        mine.forEach((v) => myPoll.set(v.post_id, v.choice));
+      }
+    } catch (e) {}
+  };
+
   const mediaHtml = (p) => {
-    const m = Array.isArray(p.media) ? p.media : [];
+    const m = (Array.isArray(p.media) ? p.media : []).filter((x) => x && x.type !== "poll");
     if (!m.length) return "";
     return `<div class="pm pm-${Math.min(m.length, 4)}">${m
       .map((x, i) => {
@@ -137,6 +178,7 @@
       </header>
       ${p.hidden ? `<p class="hidden-note kicker">${icon("eyeoff")}Hidden ${p.reports >= 5 ? "after reports" : "by a mod"}. Only the poster and mods can see it.</p>` : ""}
       ${p.body ? `<div class="post-body">${linkify(p.body)}</div>` : ""}
+      ${pollHtml(p)}
       ${mediaHtml(p)}
       <footer class="post-actions">
         ${voteHtml(p)}
@@ -198,11 +240,11 @@
       if (mode === "top") q += `&order=score.desc,created_at.desc&offset=${posts.length}`;
       else q += `&order=created_at.desc,id.desc${cursor ? `&created_at=lt.${encodeURIComponent(cursor)}` : ""}`;
       const rows = (await S.db(q)) || [];
-      await loadLikes(rows);
+      await Promise.all([loadLikes(rows), loadPolls(rows)]);
       if (reset) feed.innerHTML = "";
       if (single && reset) {
         const one = (await S.db(`posts?select=${POST}&id=eq.${single}`)) || [];
-        await loadLikes(one);
+        await Promise.all([loadLikes(one), loadPolls(one)]);
         feed.insertAdjacentHTML(
           "beforeend",
           one.length
@@ -294,8 +336,14 @@
     composer.innerHTML = `<form class="composer" id="cform" novalidate>
       <div class="c-row">${avatar(me)}<textarea class="inp" id="cbody" maxlength="2000" rows="3" placeholder="Share a clip, a photo or what's on your mind"></textarea></div>
       <div class="c-media" id="cmedia" hidden></div>
+      <div class="c-poll" id="cpoll" hidden>
+        <p class="kicker">Poll · the text above is the question</p>
+        <div class="c-poll-opts" id="cpollOpts"></div>
+        <div class="c-poll-bar"><button type="button" class="btn-text" id="cpollAdd">${icon("plus")}Add an answer</button><button type="button" class="btn-text" id="cpollOff">${icon("close")}Remove poll</button></div>
+      </div>
       <div class="c-bar">
         <label class="btn btn-sm btn-line c-attach">${icon("image")}<span>Photo / clip</span><input type="file" id="cfile" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" multiple hidden /></label>
+        <button type="button" class="btn btn-sm btn-line c-pollbtn" id="cpollOn">${icon("poll")}<span>Poll</span></button>
         <span class="kicker c-hint">YouTube, TikTok and Medal links play right here</span>
         <span class="f-count" id="ccount">0 / 2000</span>
         <button class="btn btn-sm btn-solid" type="submit" id="cpost">${icon("send")}<span>Post</span></button>
@@ -305,6 +353,36 @@
     body.addEventListener("input", () => ($("#ccount").textContent = `${body.value.length} / 2000`));
     $("#cfile").addEventListener("change", (e) => addFiles([...e.target.files]));
     $("#cform").addEventListener("submit", submitPost);
+    // poll editor
+    const box = $("#cpoll"), opts = $("#cpollOpts");
+    const optRow = (v = "") => `<div class="c-poll-row"><input class="inp" maxlength="80" placeholder="Answer" value="${esc(v)}" /><button type="button" class="ibtn" data-rmopt aria-label="Remove answer">${icon("close")}</button></div>`;
+    const sync = () => {
+      const n = opts.children.length;
+      $("#cpollAdd").hidden = n >= 6;
+      opts.querySelectorAll("[data-rmopt]").forEach((b) => (b.disabled = n <= 2));
+    };
+    $("#cpollOn").addEventListener("click", () => {
+      if (!box.hidden) return;
+      box.hidden = false;
+      opts.innerHTML = optRow() + optRow();
+      sync();
+      body.placeholder = "Ask your question";
+      body.focus();
+    });
+    $("#cpollOff").addEventListener("click", () => {
+      box.hidden = true;
+      opts.innerHTML = "";
+      body.placeholder = "Share a clip, a photo or what's on your mind";
+    });
+    $("#cpollAdd").addEventListener("click", () => {
+      opts.insertAdjacentHTML("beforeend", optRow());
+      sync();
+      opts.lastElementChild.querySelector("input").focus();
+    });
+    opts.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rmopt]");
+      if (b && opts.children.length > 2) b.parentElement.remove(), sync();
+    });
     body.addEventListener("paste", (e) => {
       const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter((f) => /^(image|video)\//.test(f.type));
       if (fs.length) e.preventDefault(), addFiles(fs);
@@ -370,6 +448,15 @@
     const btn = $("#cpost"), label = btn.querySelector("span");
     const text = $("#cbody").value.trim();
     const clip = findClip(text);
+    const pollBox = $("#cpoll");
+    let poll = null;
+    if (pollBox && !pollBox.hidden) {
+      const answers = [...pollBox.querySelectorAll("input")].map((x) => x.value.trim()).filter(Boolean);
+      if (!text) return toast("Write the poll question in the text box");
+      if (answers.length < 2) return toast("A poll needs at least 2 answers");
+      if (new Set(answers.map((x) => x.toLowerCase())).size !== answers.length) return toast("Two answers are the same");
+      poll = { type: "poll", options: answers.slice(0, 6) };
+    }
     if (!text && !files.length) return toast("Write something or add a photo / clip");
     btn.classList.add("is-busy");
     const uploaded = [];
@@ -399,6 +486,7 @@
           media.push(item);
         }
       }
+      if (poll) media.push(poll);
       if (clip && media.length < 4) media.push(clip);
       label.textContent = "Posting";
       const rows = await S.db(`posts?select=${POST}`, { method: "POST", body: { body: text, media }, prefer: "return=representation" });
@@ -409,6 +497,7 @@
       toast("Posted");
       if (mode === "new" && rows && rows[0]) {
         const p = put(rows[0]);
+        if (pollOf(p)) pollCounts.set(p.id, []);
         posts.unshift(p);
         newest = Math.max(newest, p.id);
         $(".empty", feed)?.remove();
@@ -577,7 +666,30 @@
     const act = b.dataset.act;
     const needMe = () => (me ? true : (toast("Sign in with Discord first"), false));
 
-    if (act === "vote") {
+    if (act === "poll") {
+      if (!needMe() || !p) return;
+      if (me.banned) return toast("You're banned from voting");
+      const c = Number(b.dataset.c);
+      const was = myPoll.has(id) ? myPoll.get(id) : -1;
+      if (was === c) return;
+      const counts = pollCounts.get(id) || [];
+      const apply = (from, to) => {
+        if (from !== -1) counts[from] = Math.max(0, (counts[from] || 0) - 1);
+        if (to !== -1) counts[to] = (counts[to] || 0) + 1;
+        pollCounts.set(id, counts);
+        to === -1 ? myPoll.delete(id) : myPoll.set(id, to);
+        paintPoll(id);
+      };
+      apply(was, c);
+      sfx("select");
+      try {
+        if (was === -1) await S.db("poll_votes", { method: "POST", body: { post_id: id, choice: c } });
+        else await S.db(`poll_votes?post_id=eq.${id}&user_id=eq.${me.id}`, { method: "PATCH", body: { choice: c } });
+      } catch (err) {
+        apply(c, was);
+        toast(friendly(err));
+      }
+    } else if (act === "vote") {
       if (!needMe() || !p) return;
       if (me.banned) return toast("You're banned from voting");
       const want = Number(b.dataset.v);
