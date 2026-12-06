@@ -51,7 +51,7 @@
   };
   const headers = async (extra = {}) => {
     const t = await token();
-    return { apikey: KEY, Authorization: `Bearer ${t || KEY}`, ...extra };
+    return { apikey: KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}), ...extra }; // the key alone = a visitor; works with old anon keys and new publishable keys
   };
   const fail = async (r) => {
     let msg = "";
