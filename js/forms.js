@@ -1,6 +1,4 @@
-/* The three application forms and their rules.
-   google-script/Code.gs checks the same rules again on the server, so if you change an option
-   list or a limit here, change it there too (tools/check-forms.js compares the two). */
+/* The application forms and their rules. */
 (() => {
   "use strict";
 

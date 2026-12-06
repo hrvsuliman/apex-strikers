@@ -4,7 +4,7 @@ window.APEX_CONFIG = {
   repo: "hrvsuliman/apex-strikers",
   branch: "main",
 
-  // Google Sheet script that takes the applications (google-script/Code.gs, see SETUP.md)
+  // where applications are sent
   api: "https://script.google.com/macros/s/AKfycbz_wtnr8nmCj2kFRM4H0XnGX8TlaqgqiROQimn2sJrgAnXQcXlZA5PK5LXyNKa5wUdiqw/exec",
 
   // Used until data/site.json has a Discord link

@@ -521,7 +521,7 @@
       <a class="av-link" href="${profUrl(u)}" aria-label="${nameOf(u)}'s profile">${avatar(u, "sm")}</a>
       <div class="cm-main"><div class="nm"><a class="nm-link" href="${profUrl(u)}"><b>${nameOf(u)}</b></a>${rankBadge(rankOf(u), "sm")}${roleTag(u)}<span class="kicker">${esc(ago(c.created_at))}</span></div>
         <div class="cm-body">${linkify(c.body)}</div>
-        ${me ? `<div class="cm-acts">${!mine ? `<button type="button" class="btn-text" data-act="report-c">${icon("flag")}Report</button>` : ""}${mine || isMod() ? `<button type="button" class="btn-text" data-act="delete-c">${icon("trash")}Delete</button>` : ""}${!mine && canPunish(u) ? `<button type="button" class="btn-text" data-act="ban-c" data-uid="${esc(c.author)}">${icon("ban")}Ban</button>` : ""}</div>` : ""}
+        ${me ? `<div class="cm-acts">${!mine ? `<button type="button" class="btn-text" data-act="report-c">${icon("flag")}Report</button>` : ""}${mine || canPunish(u) ? `<button type="button" class="btn-text" data-act="delete-c">${icon("trash")}Delete</button>` : ""}${!mine && canPunish(u) ? `<button type="button" class="btn-text" data-act="ban-c" data-uid="${esc(c.author)}">${icon("ban")}Ban</button>` : ""}</div>` : ""}
       </div>
     </div>`;
   };
@@ -727,8 +727,8 @@
       const u = p.who || {};
       const items = [];
       if (!mine) items.push(["report", "Report", "flag"]);
-      if (isMod()) items.push(["hide", p.hidden ? "Show again" : "Hide", "eyeoff"]);
-      if (mine || isMod()) items.push(["delete", "Delete", "trash", true]);
+      if (mine ? isMod() : canPunish(u)) items.push(["hide", p.hidden ? "Show again" : "Hide", "eyeoff"]);
+      if (mine || canPunish(u)) items.push(["delete", "Delete", "trash", true]);
       if (!mine && canPunish(u)) items.push(u.banned ? ["unban", `Unban @${u.username}`, "ban"] : ["ban", `Ban @${u.username}`, "ban", true]);
       if (!mine && canPunish(u)) items.push(["reset", "Reset name, picture, bio", "refresh"]);
       if (!mine && isAdmin() && u.role !== "owner" && (u.role !== "admin" || isOwner())) {
