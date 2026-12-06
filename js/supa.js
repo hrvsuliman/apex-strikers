@@ -15,15 +15,22 @@
   };
 
   // Coming back from Discord: the login tokens arrive in the address bar after #, take them and clean the URL
+  // A failed login comes back as ?error=... (and sometimes #error=...): show it once, then clean the address bar
   let loginError = null;
-  if (ready && location.hash.length > 1) {
-    const p = new URLSearchParams(location.hash.slice(1));
-    if (p.get("access_token")) {
-      save({ access_token: p.get("access_token"), refresh_token: p.get("refresh_token"), expires_at: Date.now() / 1000 + Number(p.get("expires_in") || 3600) });
-      history.replaceState(null, "", location.pathname + location.search);
-    } else if (p.get("error_description") || p.get("error")) {
-      loginError = p.get("error_description") || p.get("error");
-      history.replaceState(null, "", location.pathname + location.search);
+  const cleanSearch = () => {
+    const q = new URLSearchParams(location.search);
+    ["error", "error_code", "error_description"].forEach((k) => q.delete(k));
+    return q.toString() ? "?" + q : "";
+  };
+  if (ready) {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const q = new URLSearchParams(location.search);
+    if (h.get("access_token")) {
+      save({ access_token: h.get("access_token"), refresh_token: h.get("refresh_token"), expires_at: Date.now() / 1000 + Number(h.get("expires_in") || 3600) });
+      history.replaceState(null, "", location.pathname + cleanSearch());
+    } else if (h.get("error") || q.get("error")) {
+      loginError = h.get("error_description") || q.get("error_description") || h.get("error") || q.get("error");
+      history.replaceState(null, "", location.pathname + cleanSearch());
     }
   }
 
@@ -106,7 +113,7 @@
     return session.user;
   };
   const signIn = () => {
-    location.href = `${BASE}/auth/v1/authorize?provider=discord&redirect_to=${encodeURIComponent(location.origin + location.pathname + location.search)}`;
+    location.href = `${BASE}/auth/v1/authorize?provider=discord&redirect_to=${encodeURIComponent(location.origin + location.pathname + cleanSearch())}`;
   };
   const signOut = async () => {
     try { await fetch(`${BASE}/auth/v1/logout`, { method: "POST", headers: await headers() }); } catch (e) {}

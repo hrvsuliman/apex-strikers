@@ -178,6 +178,7 @@
     paint();
   });
 
+  if (S.loginError && !onForum()) toast(`Discord login didn't work: ${S.loginError}`);
   paint();
   load();
 })();
