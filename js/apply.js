@@ -117,7 +117,7 @@
     a = mem.get(`apex.draft.${k}`, {});
     touched = new Set();
     const closed = !open || !open[k];
-    stage.innerHTML = `<div class="apply-grid">
+    stage.innerHTML = `<div class="apply-grid" data-kind="${k}">
       <aside class="apply-side">
         <a class="btn-text" href="apply.html" data-back>${icon("left")}All roles</a>
         <div><p class="kicker">Application</p><h2 class="display" style="margin-top:10px">${esc(K.title)}</h2></div>

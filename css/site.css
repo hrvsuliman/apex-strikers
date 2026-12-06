@@ -801,3 +801,31 @@ textarea.inp { height: auto; min-height: 136px; padding: 12px 14px; resize: vert
 }
 /* hovering the ticker holds it still */
 @media (hover: hover) { .ticker:hover .ticker-track { animation-play-state: paused; } }
+
+/* ── Role colors ──────────────────────────────────── */
+/* Soft pastels so the three roles are easy to tell apart. Everything else stays black and white. */
+[data-role="tester"], [data-kind="tester"] { --role: #a9d6ff; }
+[data-role="creator"], [data-kind="creator"] { --role: #ffb9d8; }
+[data-role="developer"], [data-kind="developer"] { --role: #b6f0c9; }
+
+.role[data-role] { background: color-mix(in srgb, var(--role) 8%, var(--bg)); box-shadow: inset 0 3px 0 var(--role); }
+.role[data-role]:hover { background: color-mix(in srgb, var(--role) 13%, var(--bg)); }
+.role[data-role] .top .kicker, .role[data-role] .foot .i { color: var(--role); }
+.role[data-role] .state.open { color: var(--role); }
+.role[data-role] .state.open::before { background: var(--role); border-color: var(--role); }
+.role[data-role].closed { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--role) 35%, var(--bg)); }
+
+.row[data-kind] { box-shadow: inset 3px 0 0 var(--role); padding-left: 20px; }
+.row[data-kind]:hover { background: color-mix(in srgb, var(--role) 7%, var(--bg)); padding-left: 32px; padding-right: 16px; }
+.row[data-kind] .n { color: var(--role); }
+.row[data-kind] .state.open { color: var(--role); }
+.row[data-kind] .state.open::before { background: var(--role); border-color: var(--role); }
+@media (hover: hover) { .row[data-kind]:hover .arrow { background: var(--role); border-color: var(--role); color: var(--bg); } }
+
+.apply-grid[data-kind] .apply-side { box-shadow: inset 0 3px 0 var(--role); padding-top: 22px; }
+.apply-grid[data-kind] .apply-side li .i, .apply-grid[data-kind] .fs-head .sec-num { color: var(--role); }
+.apply-grid[data-kind] .progress .fill { background: var(--role); }
+
+.chip[data-kind]::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; background: var(--role); vertical-align: 1px; }
+.chip.on[data-kind] { background: var(--role); border-color: var(--role); color: var(--bg); }
+.chip.on[data-kind]::before { background: var(--bg); }
