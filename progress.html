@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co https://cdn.discordapp.com https://i.ytimg.com; media-src 'self' blob: https://*.supabase.co; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.github.com https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://www.youtube-nocookie.com https://www.tiktok.com https://streamable.com; worker-src 'none'; upgrade-insecure-requests" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <script>document.documentElement.classList.add("js")</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Progress · Apex Strikers</title>
+  <meta name="description" content="What's planned, what we're working on and what just landed in Apex Strikers. Suggest your own ideas." />
+  <meta name="theme-color" content="#000000" />
+  <meta property="og:title" content="Progress · Apex Strikers" />
+  <meta property="og:description" content="What's planned, what we're working on and what just landed in Apex Strikers. Suggest your own ideas." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://hrvsuliman.github.io/apex-strikers/assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="assets/favicon-64.png" type="image/png" sizes="64x64" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
+  <link rel="stylesheet" href="css/site.css?v=202612062033" />
+  <script src="js/config.js?v=202612062033" defer></script>
+  <script src="js/core.js?v=202612062033" defer></script>
+  <script src="js/sfx.js?v=202612062033" defer></script>
+  <script src="js/supa.js?v=202612062033" defer></script>
+  <script src="js/progress.js?v=202612062033" defer></script>
+  <script src="js/account.js?v=202612062033" defer></script>
+</head>
+<body data-page="progress">
+  <a class="sr" href="#main">Skip to content</a>
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="brand" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="74" height="40" decoding="async" /></a>
+      <nav class="nav" id="nav" aria-label="Main">
+        <a href="./" data-nav="home">Home</a>
+        <a href="sneaks.html" data-nav="sneaks" data-sneaks>Sneaks</a>
+        <a href="forum.html" data-nav="forum">Forum</a>
+        <a href="wiki.html" data-nav="wiki">Wiki</a>
+        <a href="progress.html" data-nav="progress">Progress</a>
+        <a href="./#links" data-nav="links">Links</a>
+        <a href="apply.html" data-nav="apply">Apply</a>
+      </nav>
+      <a class="btn btn-sm btn-line head-dc" data-link="discord" data-icon="discord" href="#" target="_blank" rel="noopener"><span>Discord</span></a>
+      <button class="menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="nav" data-icon="menu"></button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="wrap">
+        <p class="kicker ld" style="--d:1">Building Apex Strikers</p>
+        <h1 class="display ld-title" style="--d:2">Progress</h1>
+        <p class="lead ld" style="--d:4">What's planned, what we're working on and what just landed. Got an idea? Suggest it. If it makes the board, your name goes on it.</p>
+      </div>
+    </section>
+
+    <section class="block" style="border-top: 0; padding-top: clamp(28px, 4vw, 44px)">
+      <div class="wrap forum-grid">
+        <div class="forum-main">
+          <div class="toolbar forum-bar pg-bar">
+            <div class="chips" id="ptabs" role="tablist" aria-label="Filter"></div>
+            <a class="btn btn-sm btn-line pg-jump" href="#suggest"><span data-icon="plus"></span>Suggest an idea</a>
+            <button type="button" class="btn btn-sm btn-solid" id="padd" hidden><span data-icon="plus"></span>Add</button>
+          </div>
+          <div class="pg-board" id="board" aria-live="polite"></div>
+        </div>
+        <aside class="forum-side">
+          <div class="side-box" id="suggest"></div>
+          <div class="side-box" id="mine" hidden></div>
+          <div class="side-box pg-inbox" id="inbox" hidden></div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-in">
+      <div class="foot-brand">
+        <a class="brand brand-lg" href="./" aria-label="Apex Strikers home"><img src="assets/logo-mark.webp" alt="Apex Strikers" width="111" height="60" loading="lazy" decoding="async" /></a>
+        <p>A Blue Lock game on Roblox, still in development.</p>
+      </div>
+      <nav class="foot-nav" aria-label="Site">
+        <p class="kicker">Site</p>
+        <a href="./">Home</a>
+        <a href="sneaks.html" data-sneaks>Sneaks</a>
+        <a href="forum.html">Forum</a>
+        <a href="wiki.html">Wiki</a>
+        <a href="progress.html">Progress</a>
+        <a href="apply.html">Apply</a>
+      </nav>
+      <nav class="foot-nav" id="footLinks" aria-label="Elsewhere" hidden>
+        <p class="kicker">Elsewhere</p>
+      </nav>
+      <div class="foot-nav" id="footOwner" aria-label="Owner" hidden>
+        <p class="kicker">Owner</p>
+      </div>
+    </div>
+    <div class="wrap foot-base"><span>&copy; <span id="year">2026</span> Apex Strikers</span><span>Not affiliated with Roblox Corporation</span></div>
+  </footer>
+</body>
+</html>
