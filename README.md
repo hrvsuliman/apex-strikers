@@ -11,3 +11,5 @@ Plain HTML, CSS and JavaScript on GitHub Pages, no build step.
 - Applications go to a Google Sheet through `google-script/Code.gs`.
 
 First-time setup is in [SETUP.md](SETUP.md).
+
+UI sounds in `media/sfx` are from Kenney's "Interface Sounds" and "UI Audio" packs (CC0, kenney.nl).

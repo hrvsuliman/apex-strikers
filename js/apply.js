@@ -343,6 +343,7 @@
       first?.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => first?.querySelector("input, textarea")?.focus({ preventScroll: true }), 300);
       toast(`${Object.keys(v.errors).length} ${Object.keys(v.errors).length === 1 ? "answer needs" : "answers need"} a fix`);
+      window.Apex.sfx?.play("error");
       return;
     }
     sending = true;
@@ -358,7 +359,9 @@
       mem.set("apex.apps", mine.slice(0, 6));
       mem.del(`apex.draft.${kind}`);
       done(res.code, a.discord);
+      window.Apex.sfx?.play("success");
     } catch (err) {
+      window.Apex.sfx?.play("error");
       const el = err.field && $(`.field[data-id="${err.field}"]`);
       if (el) {
         el.classList.add("bad");
@@ -425,6 +428,7 @@
         return;
       }
       const st = r.status in STATUS_TEXT ? r.status : "Pending";
+      window.Apex.sfx?.play(st === "Accepted" ? "success" : st === "Declined" ? "error" : "open");
       out.innerHTML = `<div class="status-card ${st.toLowerCase()}"><span class="display big">${esc(st)}</span><p class="kicker">${esc((F.KINDS[r.kind] || {}).title || "")} · sent ${esc(String(r.submittedAt || "").slice(0, 10))}</p><p>${esc(STATUS_TEXT[st])}</p></div>`;
     } catch (err) {
       out.innerHTML = `<div class="status-card"><span class="display big">!</span><p class="kicker">Couldn't check</p><p>The server didn't answer. Try again in a bit.</p></div>`;

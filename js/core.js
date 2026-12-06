@@ -41,6 +41,8 @@
     flag: '<path d="M5 21V4h12l-2 4 2 4H5"/>',
     save: '<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>',
     grip: '<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>',
+    sound: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/>',
+    mute: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
     star: '<path d="m12 3 2.8 5.9 6.2.8-4.6 4.3 1.2 6.2L12 17.2 6.4 20.2l1.2-6.2L3 9.7l6.2-.8z"/>',
   };
   const FILL = {
@@ -212,6 +214,7 @@
       menuBtn.setAttribute("aria-expanded", String(open));
       menuBtn.innerHTML = icon(open ? "close" : "menu");
       document.documentElement.style.overflow = open ? "hidden" : "";
+      window.Apex.sfx?.play(open ? "open" : "close");
       if (open) head.classList.remove("hide");
     };
     menuBtn.addEventListener("click", () => set(!nav.classList.contains("open")));

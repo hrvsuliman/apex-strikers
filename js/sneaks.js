@@ -91,6 +91,7 @@
         <div class="v-info"></div>`;
       document.body.append(view);
       document.documentElement.style.overflow = "hidden";
+      window.Apex.sfx?.play("open");
       requestAnimationFrame(() => view.classList.add("in"));
       view.addEventListener("click", onClick);
       swipe(view.querySelector(".v-stage"));
@@ -106,6 +107,7 @@
     if (!view) return;
     const v = view;
     view = null;
+    window.Apex.sfx?.play("close");
     v.classList.remove("in");
     setTimeout(() => v.remove(), 200);
     document.documentElement.style.overflow = "";
