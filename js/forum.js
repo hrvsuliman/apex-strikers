@@ -21,16 +21,19 @@
 
   const RANK = "player:players(roblox_id,roblox_name,tier,division,points,stats)";
   const WHO = `who:profiles!author(id,username,display_name,avatar_url,avatar,accent,role,banned,${RANK})`; // !author = the poster (not the people who liked it)
-  const POST = `id,body,media,likes,comments,reports,hidden,created_at,author,${WHO}`;
-  const ME = `id,username,display_name,avatar_url,avatar,banner,bio,accent,setup_done,roblox_id,roblox_name,role,banned,created_at,${RANK}`;
+  const POST = `id,body,media,likes,score,comments,reports,hidden,created_at,author,${WHO}`;
+  const ME = `id,username,discord_username,display_name,avatar_url,avatar,banner,bio,accent,setup_done,roblox_id,roblox_name,role,banned,created_at,${RANK}`;
   const PAGE = 15;
   const params = new URLSearchParams(location.search);
   const single = onProfile ? 0 : Number(params.get("p")) || 0;
-  let me = null, mode = "new", posts = [], liked = new Set(), cursor = null, done = false, busy = false, newest = 0;
+  let me = null, mode = "new", posts = [], votes = new Map(), cursor = null, done = false, busy = false, newest = 0;
   let author = null; // the profile being viewed on profile.html
   const byId = new Map();
-  const isMod = () => !!me && !me.banned && (me.role === "mod" || me.role === "admin");
-  const isAdmin = () => !!me && !me.banned && me.role === "admin";
+  const isMod = () => !!me && !me.banned && ["mod", "admin", "owner"].includes(me.role);
+  const isAdmin = () => !!me && !me.banned && ["admin", "owner"].includes(me.role);
+  const isOwner = () => !!me && !me.banned && me.role === "owner";
+  // who I may ban / reset: mods handle players, admins handle mods too, only the owner handles admins, nobody touches the owner
+  const canPunish = (u) => isMod() && !!u && u.role !== "owner" && (u.role !== "admin" || isOwner()) && (u.role !== "mod" || isAdmin());
 
   /* ---------- small helpers ---------- */
   const ago = (iso) => {
@@ -45,6 +48,8 @@
     slow_down: "Slow down a little. Wait a few seconds and try again.",
     bad_media: "That file or link can't be posted.",
     not_allowed: "You can't do that.",
+    bad_username: "Usernames are 3 to 20 characters: a-z, 0-9, _ and . only.",
+    name_taken: "That username is taken. Try another one.",
   };
   const friendly = (e) => {
     const m = String((e && e.message) || "");
@@ -65,7 +70,8 @@
       ? `<img class="av ${cls}" data-acc="${esc(acc)}" src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
       : `<span class="av av-x ${cls}" data-acc="${esc(acc)}">${esc(((u && (u.display_name || u.username)) || "?").charAt(0).toUpperCase())}</span>`;
   };
-  const roleTag = (u) => (u && u.role === "admin" ? `<span class="tag t-admin">Admin</span>` : u && u.role === "mod" ? `<span class="tag t-mod">Mod</span>` : "");
+  const roleTag = (u) =>
+    u && u.role === "owner" ? `<span class="tag t-owner">Owner</span>` : u && u.role === "admin" ? `<span class="tag t-admin">Admin</span>` : u && u.role === "mod" ? `<span class="tag t-mod">Mod</span>` : "";
   const skelPosts = (n) => Array.from({ length: n }, () => `<div class="post skel" aria-hidden="true"><div class="post-head"><span class="av"></span><div class="who"><div class="bar w30"></div></div></div><div class="bar w60"></div><div class="bar w90"></div></div>`).join("");
   const nameOf = (u) => esc((u && (u.display_name || u.username)) || "Player");
   const profUrl = (u) => `profile.html?u=${encodeURIComponent((u && u.username) || "")}`;
@@ -122,7 +128,6 @@
   /* ---------- posts ---------- */
   const postHtml = (p) => {
     const u = p.who || {};
-    const on = liked.has(p.id);
     return `<article class="post${p.hidden ? " is-hidden" : ""}" data-id="${p.id}">
       <header class="post-head">
         <a class="av-link" href="${profUrl(u)}" aria-label="${nameOf(u)}'s profile">${avatar(u)}</a>
@@ -134,7 +139,7 @@
       ${p.body ? `<div class="post-body">${linkify(p.body)}</div>` : ""}
       ${mediaHtml(p)}
       <footer class="post-actions">
-        <button type="button" class="pa like${on ? " on" : ""}" data-act="like" aria-pressed="${on}" aria-label="Like">${icon(on ? "heartFill" : "heart")}<span>${p.likes}</span></button>
+        ${voteHtml(p)}
         <button type="button" class="pa" data-act="comments" aria-label="Comments">${icon("chat")}<span>${p.comments}</span></button>
         <button type="button" class="pa" data-act="share" aria-label="Copy link">${icon("link")}<span>Share</span></button>
       </footer>
@@ -156,21 +161,26 @@
     }
   };
 
-  const paintLike = (id) => {
-    const b = feed.querySelector(`.post[data-id="${id}"] .pa.like`);
+  // Up / down votes like Reddit: the number is ups minus downs
+  function voteHtml(p) {
+    const v = votes.get(p.id) || 0;
+    return `<div class="vote${v === 1 ? " up" : v === -1 ? " down" : ""}">
+      <button type="button" class="vb" data-act="vote" data-v="1" aria-label="Upvote" aria-pressed="${v === 1}">${icon("up")}</button>
+      <span class="vs">${p.score || 0}</span>
+      <button type="button" class="vb" data-act="vote" data-v="-1" aria-label="Downvote" aria-pressed="${v === -1}">${icon("down")}</button>
+    </div>`;
+  }
+  const paintVote = (id) => {
+    const el = feed.querySelector(`.post[data-id="${id}"] .vote`);
     const p = byId.get(id);
-    if (!b || !p) return;
-    const on = liked.has(id);
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", String(on));
-    b.innerHTML = `${icon(on ? "heartFill" : "heart")}<span>${p.likes}</span>`;
+    if (el && p) el.outerHTML = voteHtml(p);
   };
 
   const loadLikes = async (rows) => {
     if (!me || !rows.length) return;
     try {
-      const l = await S.db(`likes?select=post_id&user_id=eq.${me.id}&post_id=in.(${rows.map((r) => r.id).join(",")})`);
-      l.forEach((x) => liked.add(x.post_id));
+      const l = await S.db(`likes?select=post_id,value&user_id=eq.${me.id}&post_id=in.(${rows.map((r) => r.id).join(",")})`);
+      l.forEach((x) => votes.set(x.post_id, x.value || 1));
     } catch (e) {}
   };
 
@@ -185,7 +195,7 @@
     }
     try {
       let q = `posts?select=${POST}&limit=${PAGE}${author ? `&author=eq.${author.id}` : ""}`;
-      if (mode === "top") q += `&order=likes.desc,created_at.desc&offset=${posts.length}`;
+      if (mode === "top") q += `&order=score.desc,created_at.desc&offset=${posts.length}`;
       else q += `&order=created_at.desc,id.desc${cursor ? `&created_at=lt.${encodeURIComponent(cursor)}` : ""}`;
       const rows = (await S.db(q)) || [];
       await loadLikes(rows);
@@ -422,7 +432,7 @@
       <a class="av-link" href="${profUrl(u)}" aria-label="${nameOf(u)}'s profile">${avatar(u, "sm")}</a>
       <div class="cm-main"><div class="nm"><a class="nm-link" href="${profUrl(u)}"><b>${nameOf(u)}</b></a>${rankBadge(rankOf(u), "sm")}${roleTag(u)}<span class="kicker">${esc(ago(c.created_at))}</span></div>
         <div class="cm-body">${linkify(c.body)}</div>
-        ${me ? `<div class="cm-acts">${!mine ? `<button type="button" class="btn-text" data-act="report-c">${icon("flag")}Report</button>` : ""}${mine || isMod() ? `<button type="button" class="btn-text" data-act="delete-c">${icon("trash")}Delete</button>` : ""}${isMod() && !mine && !(u.role === "admin") ? `<button type="button" class="btn-text" data-act="ban-c" data-uid="${esc(c.author)}">${icon("ban")}Ban</button>` : ""}</div>` : ""}
+        ${me ? `<div class="cm-acts">${!mine ? `<button type="button" class="btn-text" data-act="report-c">${icon("flag")}Report</button>` : ""}${mine || isMod() ? `<button type="button" class="btn-text" data-act="delete-c">${icon("trash")}Delete</button>` : ""}${!mine && canPunish(u) ? `<button type="button" class="btn-text" data-act="ban-c" data-uid="${esc(c.author)}">${icon("ban")}Ban</button>` : ""}</div>` : ""}
       </div>
     </div>`;
   };
@@ -567,21 +577,26 @@
     const act = b.dataset.act;
     const needMe = () => (me ? true : (toast("Sign in with Discord first"), false));
 
-    if (act === "like") {
+    if (act === "vote") {
       if (!needMe() || !p) return;
-      if (me.banned) return toast("You're banned from liking");
-      const on = !liked.has(id);
-      on ? liked.add(id) : liked.delete(id);
-      p.likes += on ? 1 : -1;
-      paintLike(id);
+      if (me.banned) return toast("You're banned from voting");
+      const want = Number(b.dataset.v);
+      const was = votes.get(id) || 0;
+      const now = was === want ? 0 : want; // same arrow again = take the vote back
+      const apply = (from, to) => {
+        p.score = (p.score || 0) - from + to;
+        p.likes = Math.max(0, (p.likes || 0) - (from === 1 ? 1 : 0) + (to === 1 ? 1 : 0));
+        to ? votes.set(id, to) : votes.delete(id);
+        paintVote(id);
+      };
+      apply(was, now);
       sfx("select");
       try {
-        if (on) await S.db("likes", { method: "POST", body: { post_id: id } });
-        else await S.db(`likes?post_id=eq.${id}&user_id=eq.${me.id}`, { method: "DELETE" });
+        if (!was) await S.db("likes", { method: "POST", body: { post_id: id, value: now } });
+        else if (!now) await S.db(`likes?post_id=eq.${id}&user_id=eq.${me.id}`, { method: "DELETE" });
+        else await S.db(`likes?post_id=eq.${id}&user_id=eq.${me.id}`, { method: "PATCH", body: { value: now } });
       } catch (err) {
-        on ? liked.delete(id) : liked.add(id);
-        p.likes += on ? -1 : 1;
-        paintLike(id);
+        apply(now, was);
         toast(friendly(err));
       }
     } else if (act === "comments") {
@@ -602,9 +617,13 @@
       if (!mine) items.push(["report", "Report", "flag"]);
       if (isMod()) items.push(["hide", p.hidden ? "Show again" : "Hide", "eyeoff"]);
       if (mine || isMod()) items.push(["delete", "Delete", "trash", true]);
-      if (isMod() && !mine && u.role !== "admin") items.push(u.banned ? ["unban", `Unban @${u.username}`, "ban"] : ["ban", `Ban @${u.username}`, "ban", true]);
-      if (isMod() && !mine && u.role !== "admin") items.push(["reset", "Reset name, picture, bio", "refresh"]);
-      if (isAdmin() && !mine && u.role !== "admin") items.push(u.role === "mod" ? ["unmod", "Remove mod", "user"] : ["mod", "Make mod", "user"]);
+      if (!mine && canPunish(u)) items.push(u.banned ? ["unban", `Unban @${u.username}`, "ban"] : ["ban", `Ban @${u.username}`, "ban", true]);
+      if (!mine && canPunish(u)) items.push(["reset", "Reset name, picture, bio", "refresh"]);
+      if (!mine && isAdmin() && u.role !== "owner" && (u.role !== "admin" || isOwner())) {
+        if (u.role === "admin") items.push(["unadmin", "Remove admin", "user"]);
+        else items.push(u.role === "mod" ? ["unmod", "Remove mod", "user"] : ["mod", "Make mod", "user"]);
+        if (isOwner() && u.role !== "admin") items.push(["admin", "Make admin", "user"]);
+      }
       const pick = await openMenu(b, items);
       if (pick === "reset") {
         if (!confirm(`Reset @${u.username}'s name, picture, banner and bio?`)) return;
@@ -629,8 +648,14 @@
       if (pick === "unban") {
         try { await S.rpc("set_ban", { target: p.author, value: false }); u.banned = false; rerender(id); toast("Unbanned"); } catch (err) { toast(friendly(err)); }
       }
-      if (pick === "mod" || pick === "unmod") {
-        try { await S.rpc("set_role", { target: p.author, value: pick === "mod" ? "mod" : "user" }); u.role = pick === "mod" ? "mod" : "user"; rerender(id); toast(pick === "mod" ? `@${u.username} is a mod now` : "Mod removed"); } catch (err) { toast(friendly(err)); }
+      if (["mod", "unmod", "admin", "unadmin"].includes(pick)) {
+        const value = pick === "mod" ? "mod" : pick === "admin" ? "admin" : "user";
+        try {
+          await S.rpc("set_role", { target: p.author, value });
+          u.role = value;
+          [...byId.values()].filter((x) => x.author === p.author).forEach((x) => rerender(x.id));
+          toast(value === "user" ? "Role removed" : `@${u.username} is ${value === "admin" ? "an admin" : "a mod"} now`);
+        } catch (err) { toast(friendly(err)); }
       }
     } else if (act === "report-c") {
       report(b, { comment_id: Number(b.closest(".cm").dataset.cid) });
@@ -744,7 +769,7 @@
 
   const openEditor = (first) => {
     if (!me || me.banned || $(".modal")) return;
-    const d = { display_name: me.display_name || me.username, avatar: me.avatar || "", banner: me.banner || "", accent: me.accent || "", bio: me.bio || "" };
+    const d = { username: me.username, display_name: me.display_name || me.username, avatar: me.avatar || "", banner: me.banner || "", accent: me.accent || "", bio: me.bio || "" };
     let picBlob = null, bannerBlob = null, picUrl = "", bannerBlobUrl = "";
     const m = document.createElement("div");
     m.className = "modal";
@@ -758,7 +783,8 @@
       </header>
       <div class="sheet-body">
         <div class="pv" id="pv"></div>
-        <div class="field"><label class="f-label" for="eName">Name</label><input class="inp" id="eName" maxlength="32" autocomplete="off" /><p class="f-hint">Shown on your posts. Your @${esc(me.username)} stays the same.</p></div>
+        <div class="field"><label class="f-label" for="eName">Name</label><input class="inp" id="eName" maxlength="32" autocomplete="off" /><p class="f-hint">Shown on your posts.</p></div>
+        <div class="field"><label class="f-label" for="eUser">Username</label><div class="prefix"><span>@</span><input class="inp" id="eUser" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" /></div><p class="f-hint">3 to 20 characters: a-z, 0-9, _ and . Your Discord @${esc(me.discord_username || me.username)} stays linked and can't be changed here.</p></div>
         <div class="field"><span class="f-label">Picture</span>
           <div class="opts" id="ePic">
             <label class="opt"><input type="radio" name="pic" value="discord" /><span>Discord picture</span></label>
@@ -792,7 +818,7 @@
       const ban = bannerBlobUrl || bannerUrl(d.banner);
       q("#pv").innerHTML = `<div class="pv-ban" data-acc="${esc(d.accent)}" data-up="ban" title="Upload a banner">${ban ? `<img src="${esc(ban)}" alt="" />` : ""}</div>
         <div class="pv-row"><span class="pv-pic" data-up="pic" title="Upload a picture">${pic ? `<img class="av xl" data-acc="${esc(d.accent)}" src="${esc(pic)}" alt="" referrerpolicy="no-referrer" />` : `<span class="av av-x xl" data-acc="${esc(d.accent)}">${esc((d.display_name || "?").charAt(0).toUpperCase())}</span>`}</span>
-        <div><b class="display">${esc(d.display_name || me.username)}</b><span class="kicker">@${esc(me.username)}</span></div></div>`;
+        <div><b class="display">${esc(d.display_name || me.username)}</b><span class="kicker">@${esc(d.username || me.username)}</span></div></div>`;
       m.querySelectorAll("[data-ban]").forEach((b) => b.classList.toggle("on", b.dataset.ban === (bannerBlob || (d.banner && !d.banner.startsWith("preset:")) ? "upload" : d.banner)));
       m.querySelectorAll("[data-acc-pick]").forEach((b) => b.classList.toggle("on", b.dataset.accPick === d.accent));
       m.querySelector(`[name=pic][value=${picBlob || d.avatar ? "own" : "discord"}]`).checked = true;
@@ -803,6 +829,13 @@
       if (up) q(up.dataset.up === "pic" ? "#ePicFile" : "#eBanFile").click();
     });
     q("#eName").value = d.display_name;
+    q("#eUser").value = d.username;
+    q("#eUser").addEventListener("input", (e) => {
+      const v = e.target.value.toLowerCase().replace(/[^a-z0-9_.]/g, "");
+      if (v !== e.target.value) e.target.value = v;
+      d.username = v;
+      paint();
+    });
     q("#eBio").value = d.bio;
     q("#eName").addEventListener("input", (e) => ((d.display_name = e.target.value), paint()));
     q("#eBio").addEventListener("input", (e) => ((d.bio = e.target.value), (q("#eBioN").textContent = `${d.bio.length} / 300`)));
@@ -861,17 +894,23 @@
         if (picBlob) d.avatar = await S.upload(`${me.id}/avatar-${rid()}.${extOf(picBlob)}`, picBlob);
         if (bannerBlob) d.banner = await S.upload(`${me.id}/banner-${rid()}.${extOf(bannerBlob)}`, bannerBlob);
         const body = { display_name: d.display_name.trim() || me.username, avatar: d.avatar, banner: d.banner, accent: d.accent, bio: d.bio.trim(), setup_done: true };
+        const uname = (d.username || "").trim().toLowerCase();
+        if (uname && uname !== me.username) {
+          if (!/^[a-z0-9_.]{3,20}$/.test(uname)) throw new Error("bad_username");
+          body.username = uname;
+        }
         const rows = await S.db(`profiles?id=eq.${me.id}&select=${ME}`, { method: "PATCH", body, prefer: "return=representation" });
         S.removeFiles(old.filter((x) => x !== d.avatar && x !== d.banner));
         Object.assign(me, (rows && rows[0]) || body);
         sfx("success");
         toast("Profile saved");
-        document.dispatchEvent(new CustomEvent("apex:me", { detail: { display_name: me.display_name, avatar: me.avatar, accent: me.accent } }));
+        document.dispatchEvent(new CustomEvent("apex:me", { detail: { username: me.username, display_name: me.display_name, avatar: me.avatar, accent: me.accent } }));
+        if (onProfile && author && author.id === me.id && params.get("u") !== me.username) history.replaceState(null, "", "?u=" + encodeURIComponent(me.username));
         close(false);
         renderSide();
         renderComposer();
         if (author && author.id === me.id) (author = { ...author, ...me }), renderProfile();
-        [...byId.values()].filter((p) => p.author === me.id).forEach((p) => (Object.assign(p.who, { display_name: me.display_name, avatar: me.avatar, accent: me.accent }), rerender(p.id)));
+        [...byId.values()].filter((p) => p.author === me.id).forEach((p) => (Object.assign(p.who, { username: me.username, display_name: me.display_name, avatar: me.avatar, accent: me.accent }), rerender(p.id)));
       } catch (err) {
         sfx("error");
         toast(friendly(err));
@@ -913,7 +952,7 @@
           ${avatar(u, "xl")}
           <div class="prof-name">
             <h1 class="display">${nameOf(u)}</h1>
-            <div class="nm"><span class="kicker">@${esc(u.username)}</span>${roleTag(u)}${u.banned ? `<span class="tag">Banned</span>` : ""}<span class="kicker">Joined ${esc(new Date(u.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }))}</span></div>
+            <div class="nm"><span class="kicker">@${esc(u.username)}</span>${roleTag(u)}${u.discord_username ? `<span class="kicker prof-dc">${icon("discord")}${esc(u.discord_username)}</span>` : ""}${u.banned ? `<span class="tag">Banned</span>` : ""}<span class="kicker">Joined ${esc(new Date(u.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }))}</span></div>
           </div>
           <div class="prof-acts">
             ${mine ? `<button type="button" class="btn btn-sm btn-solid" data-edit-profile>${icon("edit")}Edit profile</button>` : ""}
@@ -1001,7 +1040,7 @@
       $$(".prof-posts-head").forEach((h) => (h.hidden = true));
       return false;
     }
-    const rows = await S.db(`profiles?select=id,username,display_name,avatar_url,avatar,banner,bio,accent,role,banned,created_at,roblox_id,roblox_name,${RANK}&username=eq.${encodeURIComponent(name)}`).catch(() => []);
+    const rows = await S.db(`profiles?select=id,username,discord_username,display_name,avatar_url,avatar,banner,bio,accent,role,banned,created_at,roblox_id,roblox_name,${RANK}&username=eq.${encodeURIComponent(name)}`).catch(() => []);
     author = rows && rows[0];
     if (!author) {
       prof.innerHTML = `<div class="empty">${icon("user")}<b>No player called @${esc(name)}</b><span><a class="btn-text" href="forum.html">Back to the forum</a></span></div>`;

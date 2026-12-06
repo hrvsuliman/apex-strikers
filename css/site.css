@@ -1164,3 +1164,34 @@ html.calm.js .rv-title { color: inherit !important; }
 html.calm .rv-title::after { display: none !important; }
 html.calm .ka-in { clip-path: none !important; }
 html.calm .ka-in img, html.calm .post, html.calm .prof-banner img { transform: none !important; filter: none !important; }
+
+/* ── Votes (up / down) + Owner ────────────────────── */
+.post-actions { align-items: center; }
+.post-actions > .vote { margin: 0 6px 0 10px; }
+.vote { display: inline-flex; align-items: center; height: 34px; border: 1px solid var(--line-2); transition: border-color 0.15s; }
+.vb { width: 32px; height: 100%; display: grid; place-items: center; color: var(--mute); transition: color 0.15s, background-color 0.15s; }
+.vb .i { width: 16px; height: 16px; stroke-width: 2.2; }
+@media (hover: hover) { .vb:hover { color: var(--fg); background: var(--bg-2); } }
+.vs { min-width: 28px; padding: 0 2px; text-align: center; font: 600 12px/1 var(--mono); color: var(--fg-2); }
+.vote.up { border-color: color-mix(in srgb, #b6f0c9 55%, var(--bg)); }
+.vote.up .vb[data-v="1"], .vote.up .vs { color: #b6f0c9; }
+.vote.down { border-color: color-mix(in srgb, #ffb3b3 55%, var(--bg)); }
+.vote.down .vb[data-v="-1"], .vote.down .vs { color: #ffb3b3; }
+.vb[aria-pressed="true"] .i { animation: heart-pop 0.4s var(--out); }
+.t-owner { background: #ffe7a3; color: #000; border-color: #ffe7a3; }
+.prof-dc { display: inline-flex; align-items: center; gap: 6px; }
+.prof-dc .i { width: 13px; height: 13px; }
+
+/* ── Home: forum preview ──────────────────────────── */
+.peek-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
+.peek-card .card-body { gap: 12px; }
+.peek-who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.peek-who b { font-weight: 650; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peek-who .kicker { margin-left: auto; white-space: nowrap; }
+.peek-text { color: var(--fg-2); font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.peek-card.text-only .peek-text { font-size: 19px; line-height: 1.45; -webkit-line-clamp: 6; color: var(--fg); }
+.peek-card .card-meta { margin-top: auto; }
+.peek-card .card-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.peek-card .card-meta .i { width: 13px; height: 13px; }
+.peek-score { color: #b6f0c9; }
+@media (max-width: 640px) { .peek-bar { justify-content: flex-start; } }

@@ -35,7 +35,7 @@
       ? `<img class="av ${cls}" data-acc="${esc(u.accent || "")}" src="${esc(src)}" alt="" referrerpolicy="no-referrer" />`
       : `<span class="av av-x ${cls}" data-acc="${esc(u.accent || "")}">${esc((u.display_name || u.username || "?").charAt(0).toUpperCase())}</span>`;
   };
-  const isMod = (u) => !u.banned && (u.role === "mod" || u.role === "admin");
+  const isMod = (u) => !u.banned && ["mod", "admin", "owner"].includes(u.role);
   const onForum = () => document.body.dataset.page === "forum";
 
   let me = null;

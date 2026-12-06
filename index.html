@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co https://cdn.discordapp.com; media-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.github.com https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qOhFsq0QMV2REqNwk5hGH5bZE9SkX6gt6yeyKdYPv+U='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://*.supabase.co https://cdn.discordapp.com https://i.ytimg.com; media-src 'self' blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.github.com https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'; worker-src 'none'; upgrade-insecure-requests" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <script>document.documentElement.classList.add("js")</script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -20,13 +20,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400..600&display=swap" />
-  <link rel="stylesheet" href="css/site.css?v=202612061416" />
-  <script src="js/config.js?v=202612061416" defer></script>
-  <script src="js/core.js?v=202612061416" defer></script>
-  <script src="js/sfx.js?v=202612061416" defer></script>
-  <script src="js/supa.js?v=202612061416" defer></script>
-  <script src="js/home.js?v=202612061416" defer></script>
-  <script src="js/account.js?v=202612061416" defer></script>
+  <link rel="stylesheet" href="css/site.css?v=202612061659" />
+  <script src="js/config.js?v=202612061659" defer></script>
+  <script src="js/core.js?v=202612061659" defer></script>
+  <script src="js/sfx.js?v=202612061659" defer></script>
+  <script src="js/supa.js?v=202612061659" defer></script>
+  <script src="js/home.js?v=202612061659" defer></script>
+  <script src="js/peek.js?v=202612061659" defer></script>
+  <script src="js/account.js?v=202612061659" defer></script>
 </head>
 <body data-page="home">
   <a class="sr" href="#main">Skip to content</a>
@@ -84,6 +85,20 @@
           <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
           <div class="ka-in"><img id="keyArtImg" src="media/home/key-art.webp" alt="Apex Strikers key art" width="2000" height="1333" decoding="async" /></div>
         </figure>
+      </div>
+    </section>
+
+    <section class="block" id="forumPeek" hidden>
+      <div class="wrap">
+        <div class="sec-head">
+          <span class="sec-num rv"></span>
+          <h2 class="display sec-title rv-title">Forum</h2>
+          <div class="sec-aside peek-bar rv">
+            <div class="chips" id="peekTabs"><button type="button" class="chip on" data-peek="hot">Hot</button><button type="button" class="chip" data-peek="new">New</button></div>
+            <a class="btn-text" href="forum.html">Open the forum <span data-icon="arrow"></span></a>
+          </div>
+        </div>
+        <div class="grid grid-3 peek" id="peekGrid" data-stagger="3"></div>
       </div>
     </section>
 
