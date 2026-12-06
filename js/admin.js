@@ -1,6 +1,12 @@
-/* Admin: edit sneaks, links and the home page (published to GitHub), and review applications (Google Sheet script). */
+/* Admin panel. */
 (() => {
   "use strict";
+  // Never run inside someone else's page (a hidden frame could trick clicks on Publish or Delete)
+  if (window.top !== window.self) {
+    document.documentElement.innerHTML = "";
+    try { window.top.location = window.location.href; } catch (e) {}
+    return;
+  }
   const { $, $$, esc, icon, fmtDate, pad3, toast, copy, normalize, setResolver, media, CFG, post, isUrl, host } = window.Apex;
   const F = window.APEX_FORMS;
   const main = $("#main");
@@ -264,27 +270,19 @@
     bar.hidden = true;
     main.innerHTML = `<div class="wrap"><form class="signin" id="signin" novalidate>
       <div><p class="kicker">Apex Strikers</p><h1 class="display" style="margin-top:12px">Admin</h1></div>
-      ${msg ? `<div class="notice">${icon("info")}<span>${esc(msg)}</span></div>` : ""}
-      <div class="field"><label class="f-label" for="pw">Password <span class="opt-tag">Applications</span></label>
-        <input class="inp" id="pw" type="password" autocomplete="current-password" value="${esc(auth.password)}" />
-        <p class="f-hint">The ADMIN_PASSWORD from the Google Sheet script.</p></div>
-      <div class="field"><label class="f-label" for="tk">GitHub token <span class="opt-tag">Sneaks, links, home</span></label>
-        <input class="inp mono" id="tk" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_..." value="${esc(auth.token)}" />
-        <p class="f-hint">Fill in one or both. Each one unlocks its part of the panel.</p></div>
-      <details><summary>How to make a GitHub token</summary><ol>
-        <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>.</li>
-        <li>Name it "Apex site admin" and pick an expiry.</li>
-        <li>Repository access: <b>Only select repositories</b> and pick <code>${esc(repo)}</code>.</li>
-        <li>Permissions: <b>Contents</b> set to <b>Read and write</b>. Nothing else.</li>
-        <li>Generate, copy it, paste it here.</li></ol></details>
-      <label class="check"><input type="checkbox" id="keep" ${store.get("apx.keep") ? "checked" : ""} /><span>Remember me on this device. Only tick this on your own computer.</span></label>
+      ${msg ? `<div class="notice">${icon("lock")}<span>${esc(msg)}</span></div>` : ""}
+      <div class="field"><label class="f-label" for="pw">Password</label>
+        <input class="inp" id="pw" type="password" autocomplete="current-password" value="${esc(auth.password)}" /></div>
+      <div class="field"><label class="f-label" for="tk">Key</label>
+        <input class="inp" id="tk" type="password" autocomplete="off" spellcheck="false" value="${esc(auth.token)}" /></div>
+      <label class="check"><input type="checkbox" id="keep" ${store.get("apx.keep") ? "checked" : ""} /><span>Remember me on this device</span></label>
       <button class="btn btn-solid" type="submit">${icon("arrow")}Sign in</button>
       <a class="btn-text" href="./" style="align-self:flex-start">${icon("left")}Back to the site</a>
     </form></div>`;
     $("#signin").addEventListener("submit", async (e) => {
       e.preventDefault();
       const pw = $("#pw").value.trim(), tk = $("#tk").value.trim(), keep = $("#keep").checked;
-      if (!pw && !tk) return toast("Fill in at least one");
+      if (!pw && !tk) return signInView("Wrong password or key.");
       const btn = $("#signin button[type=submit]");
       btn.classList.add("is-busy");
       auth.password = pw;
@@ -292,8 +290,8 @@
       const res = await connect();
       btn.classList.remove("is-busy");
       if (res.errors.length) {
-        if (!res.any) return signInView(res.errors.join(" "));
-        toast(res.errors.join(" "));
+        if (!res.any) return signInView(vague(res.errors));
+        toast(vague(res.errors));
       }
       ["apx.token", "apx.pw", "apx.keep"].forEach(store.del);
       if (canWrite) store.set("apx.token", auth.token, keep);
@@ -303,6 +301,11 @@
       render();
     });
   };
+  // The sign-in screen never says which part was wrong or what the fields are for
+  const vague = (errs) =>
+    errs.some((e) => /locked/i.test(e)) ? "Too many wrong tries. Wait 15 minutes and try again."
+    : errs.some((e) => /reach|connection|internet/i.test(e)) ? "Can't connect right now. Try again later."
+    : "Wrong password or key.";
   // Tries both credentials. { any, errors }
   const connect = async () => {
     const errors = [];
@@ -340,7 +343,7 @@
     syncBar();
     const t = TABS.find((x) => x.id === tab);
     if (!has(t.needs)) {
-      main.innerHTML = `<div class="wrap"><div class="notice">${icon("lock")}<span>${t.needs === "token" ? "Sign in with a GitHub token to edit this." : "Sign in with the applications password to see these."} <button type="button" class="btn-text" id="reSign">Sign in again</button></span></div></div>`;
+      main.innerHTML = `<div class="wrap"><div class="notice">${icon("lock")}<span>${t.needs === "token" ? "Sign in with your key to edit this." : "Sign in with your password to see these."} <button type="button" class="btn-text" id="reSign">Sign in again</button></span></div></div>`;
       $("#reSign").onclick = signInView;
       return;
     }
@@ -656,7 +659,7 @@
       const r = await post({ action: "list", password: auth.password });
       if (!r.ok) {
         apps = null;
-        return r.error === "Unknown action" ? "The Google Sheet script is still the old version. Paste the new Code.gs (see SETUP.md)." : r.error || "Couldn't load the applications.";
+        return r.error || "Couldn't load the applications.";
       }
       apps = r.applications;
       openMap = r.open || {};
@@ -664,7 +667,7 @@
       return "";
     } catch (e) {
       apps = null;
-      return "Couldn't reach the Google Sheet script. Check the api URL in js/config.js.";
+      return "Couldn't reach the server.";
     }
   };
   const KIND_LIST = ["tester", "creator", "developer"];
@@ -861,8 +864,8 @@
     if (!auth.token && !auth.password) return signInView();
     main.innerHTML = `<div class="wrap"><div class="notice">${icon("refresh")}<span>Signing in…</span></div></div>`;
     const res = await connect();
-    if (!res.any) return signInView(res.errors.join(" "));
-    if (res.errors.length) toast(res.errors.join(" "));
+    if (!res.any) return signInView(vague(res.errors));
+    if (res.errors.length) toast(vague(res.errors));
     tab = canWrite ? "sneaks" : "apps";
     render();
   })();
