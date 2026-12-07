@@ -50,6 +50,7 @@
   const one = (x) => (Array.isArray(x) ? x[0] : x) || null;
   const day = (iso) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
   const linkify = (t) => esc(t).replace(/https?:\/\/[^\s<]+[^\s<.,!?;:)\]]/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow ugc">${u.length > 60 ? u.slice(0, 57) + "..." : u}</a>`);
+  const SHARE = String(window.APEX_CONFIG.share || "").replace(/[/]+$/, "");
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
   const imgs = (x) => (Array.isArray(x && x.images) ? x.images : []);
 
@@ -228,7 +229,7 @@
     ]);
     if (!pick) return;
     if (pick === "edit") return editor(it);
-    if (pick === "link") return window.Apex.copy(`${location.origin}${location.pathname}#item-${it.id}`), toast("Link copied");
+    if (pick === "link") return window.Apex.copy(SHARE ? `${SHARE}/i/${it.id}` : `${location.origin}${location.pathname}#item-${it.id}`, "Link copied");
     if (pick === "delete") {
       if (!confirm(`Delete "${it.title}"?`)) return;
       try {

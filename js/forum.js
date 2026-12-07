@@ -75,6 +75,9 @@
     u && u.role === "owner" ? `<span class="tag t-owner">Owner</span>` : u && u.role === "admin" ? `<span class="tag t-admin">Admin</span>` : u && u.role === "mod" ? `<span class="tag t-mod">Mod</span>` : "";
   const skelPosts = (n) => Array.from({ length: n }, () => `<div class="post skel" aria-hidden="true"><div class="post-head"><span class="av"></span><div class="who"><div class="bar w30"></div></div></div><div class="bar w60"></div><div class="bar w90"></div></div>`).join("");
   const nameOf = (u) => esc((u && (u.display_name || u.username)) || "Player");
+  // links with a real preview in Discord when the share worker is set up
+  const SHARE = String(window.APEX_CONFIG.share || "").replace(/[/]+$/, "");
+  const shareUrl = (kind, key, plain) => (SHARE ? `${SHARE}/${kind}/${encodeURIComponent(key)}` : plain);
   const profUrl = (u) => `profile.html?u=${encodeURIComponent((u && u.username) || "")}`;
 
   // In-game ladder rank (Bronze..Apex, I-III), synced from the game into "players"
@@ -715,7 +718,7 @@
       const box = postEl.querySelector(".post-comments");
       box.hidden ? openComments(id) : (box.hidden = true);
     } else if (act === "share") {
-      copy(`${location.origin}${location.pathname}?p=${id}`, "Link copied");
+      copy(shareUrl("p", id, `${location.origin}${location.pathname.replace(/[^/]*$/, "")}forum.html?p=${id}`), "Link copied");
     } else if (act === "view") {
       viewPhotos(p, Number(b.dataset.i));
     } else if (act === "embed") {
@@ -1093,7 +1096,7 @@
           <div class="stat-grid" id="fStats">${forumStats(fs)}</div>
         </div>
       </div>`;
-    $("#profShare").onclick = () => copy(location.origin + location.pathname + "?u=" + encodeURIComponent(u.username), "Link copied");
+    $("#profShare").onclick = () => copy(shareUrl("u", u.username, location.origin + location.pathname + "?u=" + encodeURIComponent(u.username)), "Link copied");
     const go = $("#linkGo");
     if (go) go.onclick = () => startLink(go);
     const un = $("#unlink");
