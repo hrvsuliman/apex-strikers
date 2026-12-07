@@ -28,6 +28,7 @@
   const single = onProfile ? 0 : Number(params.get("p")) || 0;
   let me = null, mode = "new", posts = [], votes = new Map(), pollCounts = new Map(), myPoll = new Map(), cursor = null, done = false, busy = false, newest = 0;
   let author = null; // the profile being viewed on profile.html
+  let followedPosts = new Set(), followees = null; // posts I follow, players I follow (loaded when needed)
   const byId = new Map();
   const isMod = () => !!me && !me.banned && ["mod", "admin", "owner"].includes(me.role);
   const isAdmin = () => !!me && !me.banned && ["admin", "owner"].includes(me.role);
@@ -271,6 +272,10 @@
     }
     try {
       let q = `posts?select=${POST}&limit=${PAGE}${author ? `&author=eq.${author.id}` : ""}`;
+      if (mode === "following") {
+        const ids = await myFollowees();
+        q += `&author=in.(${(ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]).join(",")})`;
+      }
       if (mode === "top") q += `&order=score.desc,created_at.desc&offset=${posts.length}`;
       else q += `&order=created_at.desc,id.desc${cursor ? `&created_at=lt.${encodeURIComponent(cursor)}` : ""}`;
       const rows = (await S.db(q)) || [];
@@ -294,7 +299,9 @@
       if (!posts.length && !single)
         feed.innerHTML = author
           ? `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me && me.id === author.id ? `Your posts show up here. <a class="btn-text" href="forum.html">Go to the forum</a>` : "Nothing here yet."}</span></div>`
-          : `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me ? "Be the first. Share a clip or say hi." : "Sign in with Discord and start it off."}</span></div>`;
+          : mode === "following"
+            ? `<div class="empty">${icon("user")}<b>Nothing from people you follow</b><span>Open someone's profile and press Follow. Their new posts show up here.</span></div>`
+            : `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me ? "Be the first. Share a clip or say hi." : "Sign in with Discord and start it off."}</span></div>`;
       ensureCards([...byId.values()]);
       if (rows.length) cursor = rows[rows.length - 1].created_at;
       if (mode === "new" && rows.length && !newest) newest = rows[0].id;
@@ -319,6 +326,15 @@
       me = rows && rows[0];
       if (!me) await new Promise((r) => setTimeout(r, 600)); // the profile is made right after the first login
     }
+    if (me) {
+      const fp = await S.db(`post_follows?select=post_id&user_id=eq.${me.id}&limit=2000`).catch(() => []);
+      followedPosts = new Set((fp || []).map((x) => x.post_id));
+    }
+  };
+  const myFollowees = async () => {
+    if (followees) return followees;
+    const rows = me ? await S.db(`follows?select=followee&follower=eq.${me.id}&limit=1000`).catch(() => []) : [];
+    return (followees = (rows || []).map((x) => x.followee));
   };
 
   const renderSide = () => {
@@ -762,6 +778,7 @@
       const mine = me && p.author === me.id;
       const u = p.who || {};
       const items = [];
+      if (me && !mine) items.push(followedPosts.has(p.id) ? ["fpost", "Unfollow post", "bellOff"] : ["fpost", "Follow post", "bell"]);
       if (!mine) items.push(["report", "Report", "flag"]);
       if (mine ? isMod() : canPunish(u)) items.push(["hide", p.hidden ? "Show again" : "Hide", "eyeoff"]);
       if (mine || canPunish(u)) items.push(["delete", "Delete", "trash", true]);
@@ -773,6 +790,15 @@
         if (isOwner() && u.role !== "admin") items.push(["admin", "Make admin", "user"]);
       }
       const pick = await openMenu(b, items);
+      if (pick === "fpost") {
+        const on = followedPosts.has(p.id);
+        try {
+          if (on) await S.db(`post_follows?user_id=eq.${me.id}&post_id=eq.${p.id}`, { method: "DELETE" }), followedPosts.delete(p.id);
+          else await S.db("post_follows", { method: "POST", body: { user_id: me.id, post_id: p.id }, prefer: "resolution=ignore-duplicates" }), followedPosts.add(p.id);
+          toast(on ? "Unfollowed" : "Following. New comments ping your bell.");
+        } catch (err) { toast(friendly(err)); }
+        return;
+      }
       if (pick === "reset") {
         if (!confirm(`Reset @${u.username}'s name, picture, banner and bio?`)) return;
         try {
@@ -1101,9 +1127,11 @@
           <div class="prof-name">
             <h1 class="display">${nameOf(u)}</h1>
             <div class="nm"><span class="kicker">@${esc(u.username)}</span>${roleTag(u)}${u.discord_username ? `<span class="kicker prof-dc">${icon("discord")}${esc(u.discord_username)}</span>` : ""}${u.banned ? `<span class="tag">Banned</span>` : ""}<span class="kicker">Joined ${esc(new Date(u.created_at).toLocaleDateString("en-GB", { month: "short", year: "numeric" }))}</span></div>
+            <div class="prof-counts" id="profCounts"></div>
           </div>
           <div class="prof-acts">
             ${mine ? `<button type="button" class="btn btn-sm btn-solid" data-edit-profile>${icon("edit")}Edit profile</button>` : ""}
+            ${!mine ? `<button type="button" class="btn btn-sm btn-line follow-btn" id="profFollow">${icon("plus")}<span>Follow</span></button>` : ""}
             <button type="button" class="btn btn-sm btn-line" id="profShare">${icon("link")}Share</button>
           </div>
         </div>
@@ -1129,6 +1157,7 @@
           <div class="stat-grid" id="fStats">${forumStats(fs)}</div>
         </div>
       </div>`;
+    followUi(u, mine);
     $("#profShare").onclick = () => copy(shareUrl("u", u.username, location.origin + location.pathname + "?u=" + encodeURIComponent(u.username)), "Link copied");
     const go = $("#linkGo");
     if (go) go.onclick = () => startLink(go);
@@ -1208,10 +1237,43 @@
     return true;
   };
 
+  /* ---------- follow a player (profile page) ---------- */
+  const followUi = async (u, mine) => {
+    const counts = $("#profCounts"), fb = $("#profFollow");
+    let following = false, n = { followers: 0, following: 0 };
+    const paintF = () => {
+      if (counts) counts.innerHTML = `<span><b>${n.followers}</b> follower${n.followers === 1 ? "" : "s"}</span><span><b>${n.following}</b> following</span>`;
+      if (fb) fb.classList.toggle("on", following), (fb.querySelector("span").textContent = following ? "Following" : "Follow"), (fb.querySelector(".i").outerHTML = icon(following ? "check" : "plus"));
+    };
+    try {
+      const c = await S.rpc("follow_counts", { uid: u.id });
+      const row = Array.isArray(c) ? c[0] : c;
+      if (row) n = { followers: Number(row.followers) || 0, following: Number(row.following) || 0 };
+      if (me && !mine) following = !!((await S.db(`follows?select=followee&follower=eq.${me.id}&followee=eq.${u.id}`)) || []).length;
+    } catch (e) {}
+    paintF();
+    if (!fb) return;
+    fb.onclick = async () => {
+      if (!me) return toast("Sign in with Discord first");
+      if (me.banned) return toast("You can't follow people right now");
+      fb.disabled = true;
+      try {
+        if (following) await S.db(`follows?follower=eq.${me.id}&followee=eq.${u.id}`, { method: "DELETE" }), n.followers--;
+        else await S.db("follows", { method: "POST", body: { follower: me.id, followee: u.id }, prefer: "resolution=ignore-duplicates" }), n.followers++, sfx("success");
+        following = !following;
+        followees = null;
+        paintF();
+      } catch (err) { toast(friendly(err)); }
+      fb.disabled = false;
+    };
+  };
+
   /* ---------- tabs, new-post check, sign in ---------- */
   const renderTabs = () => {
     if (!tabs) return;
     tabs.innerHTML = `<button type="button" class="chip${mode === "new" ? " on" : ""}" data-mode="new">New</button><button type="button" class="chip${mode === "top" ? " on" : ""}" data-mode="top">Top</button>${
+      me ? `<button type="button" class="chip${mode === "following" ? " on" : ""}" data-mode="following">Following</button>` : ""
+    }${
       isMod() ? `<button type="button" class="chip${mode === "reports" ? " on" : ""}" data-mode="reports" id="tabReports">${icon("flag")}Reports<sup></sup></button>` : ""
     }`;
   };
