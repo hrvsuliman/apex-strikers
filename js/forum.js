@@ -767,7 +767,10 @@
       const box = postEl.querySelector(".post-comments");
       box.hidden ? openComments(id) : (box.hidden = true);
     } else if (act === "share") {
-      copy(shareUrl("p", id, `${location.origin}${location.pathname.replace(/[^/]*$/, "")}forum.html?p=${id}`), "Link copied");
+      const sp = byId.get(id);
+      // the picture id rides along, so Discord fetches a fresh preview once the picture exists
+      const ver = sp && sp.card ? `?v=${String(sp.card).slice(-12, -4)}` : "";
+      copy(SHARE ? shareUrl("p", id) + ver : `${location.origin}${location.pathname.replace(/[^/]*$/, "")}forum.html?p=${id}`, "Link copied");
     } else if (act === "view") {
       viewPhotos(p, Number(b.dataset.i));
     } else if (act === "embed") {
