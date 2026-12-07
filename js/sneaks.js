@@ -131,7 +131,7 @@
     if (act === "close") close();
     else if (act === "prev") step(-1);
     else if (act === "next") step(1);
-    else if (act === "link") copy(location.href, "Link copied");
+    else if (act === "link") copy(window.APEX_CONFIG.share ? `${String(window.APEX_CONFIG.share).replace(/[/]+$/, "")}/s/${encodeURIComponent(flat[at].s.id)}` : location.href, "Link copied");
     else if (b.dataset.k != null) open(firstOf(flat[at].s.id) + Number(b.dataset.k));
   }
   function swipe(el) {

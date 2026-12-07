@@ -21,7 +21,7 @@
 
   const RANK = "player:players(roblox_id,roblox_name,tier,division,points,stats)";
   const WHO = `who:profiles!author(id,username,display_name,avatar_url,avatar,accent,role,banned,${RANK})`; // !author = the poster (not the people who liked it)
-  const POST = `id,body,media,likes,score,comments,reports,hidden,created_at,author,${WHO}`;
+  const POST = `id,body,media,card,likes,score,comments,reports,hidden,created_at,author,${WHO}`;
   const ME = `id,username,discord_username,display_name,avatar_url,avatar,banner,bio,accent,setup_done,roblox_id,roblox_name,role,banned,created_at,${RANK}`;
   const PAGE = 15;
   const params = new URLSearchParams(location.search);
@@ -192,6 +192,37 @@
     </article>`;
   };
   const put = (p) => (byId.set(p.id, p), p);
+
+  /* ---------- preview pictures for shared links (posts without a photo get a drawn card) ---------- */
+  const hasVisual = (p) => (Array.isArray(p.media) ? p.media : []).some((x) => x && (x.type === "image" || x.type === "gif" || x.type === "video" || (x.type === "embed" && x.site === "YouTube")));
+  const cardQueue = [];
+  let cardBusy = false, cardsMade = 0;
+  const makeCard = async (p) => {
+    const u = p.who || {};
+    const poll = pollOf(p);
+    const blob = await window.ApexCard.render({
+      kicker: poll ? "Apex Strikers · Forum poll" : "Apex Strikers · Forum",
+      author: { name: u.display_name || u.username, handle: u.username, pic: picOf(u) },
+      text: p.body,
+      options: poll ? poll.options : null,
+    });
+    const path = await S.upload(`${me.id}/card-${rid()}.png`, blob);
+    await S.rpc("set_post_card", { pid: p.id, path });
+    p.card = path;
+  };
+  const ensureCards = (list) => {
+    if (!me || me.banned || !window.ApexCard) return;
+    for (const p of list) if (p && !p.card && !hasVisual(p) && (p.author === me.id || isAdmin()) && !cardQueue.includes(p)) cardQueue.push(p);
+    if (cardBusy) return;
+    cardBusy = true;
+    (async () => {
+      while (cardQueue.length && cardsMade < 12) {
+        const p = cardQueue.shift();
+        try { await makeCard(p); cardsMade++; } catch (e) { /* try again next visit */ }
+      }
+      cardBusy = false;
+    })();
+  };
   const rerender = (id) => {
     const el = feed.querySelector(`.post[data-id="${id}"]`);
     const p = byId.get(id);
@@ -264,6 +295,7 @@
         feed.innerHTML = author
           ? `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me && me.id === author.id ? `Your posts show up here. <a class="btn-text" href="forum.html">Go to the forum</a>` : "Nothing here yet."}</span></div>`
           : `<div class="empty">${icon("chat")}<b>No posts yet</b><span>${me ? "Be the first. Share a clip or say hi." : "Sign in with Discord and start it off."}</span></div>`;
+      ensureCards([...byId.values()]);
       if (rows.length) cursor = rows[rows.length - 1].created_at;
       if (mode === "new" && rows.length && !newest) newest = rows[0].id;
       done = rows.length < PAGE;
@@ -506,6 +538,7 @@
         $(".empty", feed)?.remove();
         feed.insertAdjacentHTML(feed.querySelector(".single") ? "beforeend" : "afterbegin", postHtml(p));
       }
+      if (rows && rows[0]) ensureCards([rows[0]]);
     } catch (err) {
       S.removeFiles(uploaded);
       sfx("error");

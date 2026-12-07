@@ -19,7 +19,7 @@
   ];
   const label = Object.fromEntries(STATUS);
   const WHO = "id,username,display_name,avatar_url,avatar,accent";
-  const ITEM = `id,title,body,status,images,created_at,updated_at,added_at,suggested_by,by:profiles!suggested_by(${WHO})`;
+  const ITEM = `id,title,body,status,images,card,created_at,updated_at,added_at,suggested_by,by:profiles!suggested_by(${WHO})`;
   const ERR = {
     slow_down: "Slow down a little. Wait a minute and try again.",
     too_many: "You have 5 ideas waiting already. Wait until we look at them.",
@@ -111,6 +111,28 @@
     });
     draw();
     return { kept: () => kept, files: () => files, clear: () => (files.forEach((f) => URL.revokeObjectURL(f.url)), (files = []), (kept = []), draw()) };
+  };
+
+  // Cards without pictures get a drawn preview picture for shared links (admins only make them)
+  const drawCard = async (it) => {
+    if (!window.ApexCard || imgs(it).length) return "";
+    const by = one(it.by);
+    const blob = await window.ApexCard.render({
+      kicker: "Apex Strikers · Progress",
+      status: label[it.status] || it.status,
+      statusSolid: it.status === "added",
+      title: it.title,
+      text: it.body,
+      credit: it.suggested_by ? `Community idea · suggested by ${(by && (by.display_name || by.username)) || "a player"}` : "",
+    });
+    return S.upload(`${me.id}/card-${rid()}.png`, blob);
+  };
+  const refreshCard = async (it) => {
+    if (!isAdmin() || imgs(it).length) return;
+    try {
+      const card = await drawCard(it);
+      if (card) await S.db(`progress?id=eq.${it.id}`, { method: "PATCH", body: { card } }), (it.card = card);
+    } catch (e) { /* the share preview just falls back */ }
   };
 
   /* ---------- the board ---------- */
@@ -247,6 +269,7 @@
         drawBoard();
         sfx("success");
         toast(`Moved to ${label[it.status]}`);
+        refreshCard(it);
       } catch (err) { toast(friendly(err)); }
     }
   });
@@ -294,6 +317,7 @@
           ? await S.db(`progress?id=eq.${it.id}&select=${ITEM}`, { method: "PATCH", body: row, prefer: "return=representation" })
           : await S.db(`progress?select=${ITEM}`, { method: "POST", body: row, prefer: "return=representation" });
         if (rows && rows[0]) it ? Object.assign(it, rows[0]) : items.unshift(rows[0]);
+        if (rows && rows[0]) refreshCard(it || rows[0]);
         drawBoard();
         sfx("success");
         toast(it ? "Saved" : "Added to the board");
@@ -468,7 +492,7 @@
       mine = (await S.db(`suggestions?select=id,title,status,progress_id,created_at&author=eq.${me.id}&order=created_at.desc&limit=20`).catch(() => [])) || [];
       drawMine();
     }
-    if (isAdmin()) loadInbox();
+    if (isAdmin()) loadInbox(), items.filter((x) => !x.card && !imgs(x).length).slice(0, 10).reduce((p, x) => p.then(() => refreshCard(x)), Promise.resolve());
   };
   board.innerHTML = `<div class="pg-list">${Array.from({ length: 3 }, () => `<div class="pg-card skel" aria-hidden="true"><div class="bar w30"></div><div class="bar w60"></div><div class="bar w90"></div></div>`).join("")}</div>`;
   drawSuggest();
